@@ -75,16 +75,6 @@ function stubRuntimeEnvironmentApi({
   return { getStatus, list }
 }
 
-function deferred<T>() {
-  let resolve: (value: T) => void = () => {}
-  let reject: (reason?: unknown) => void = () => {}
-  const promise = new Promise<T>((promiseResolve, promiseReject) => {
-    resolve = promiseResolve
-    reject = promiseReject
-  })
-  return { promise, resolve, reject }
-}
-
 beforeEach(() => {
   clearRuntimeEnvironmentConnectionGenerationsForTests()
   vi.mocked(toast.warning).mockReset()
@@ -499,7 +489,8 @@ describe('runtime-status slice', () => {
   it.each(['success', 'failure'] as const)(
     'drops a stale refresh %s after the same environment id is re-paired',
     async (outcome) => {
-      const probe = deferred<ReturnType<typeof createCompatibleRuntimeStatusResponse>>()
+      const probe =
+        Promise.withResolvers<ReturnType<typeof createCompatibleRuntimeStatusResponse>>()
       const getStatus = vi.fn().mockReturnValue(probe.promise)
       stubRuntimeEnvironmentApi({ getStatus })
       const store = createSliceStore()
@@ -776,8 +767,8 @@ describe('runtime-status slice', () => {
 
   it('shares one full catalog and status sweep across overlapping hydrations', async () => {
     const environments = [makeEnvironment(), makeEnvironment({ id: 'env-b', name: 'Build Box' })]
-    const probeA = deferred<ReturnType<typeof createCompatibleRuntimeStatusResponse>>()
-    const probeB = deferred<ReturnType<typeof createCompatibleRuntimeStatusResponse>>()
+    const probeA = Promise.withResolvers<ReturnType<typeof createCompatibleRuntimeStatusResponse>>()
+    const probeB = Promise.withResolvers<ReturnType<typeof createCompatibleRuntimeStatusResponse>>()
     const getStatus = vi.fn(({ selector }: { selector: string }) =>
       selector === 'env-a' ? probeA.promise : probeB.promise
     )
@@ -852,8 +843,8 @@ describe('runtime-status slice', () => {
   it('queues a current-catalog sweep when the catalog changes during listing', async () => {
     const environmentA = makeEnvironment({ pairingRevision: 1 })
     const repairedEnvironmentA = makeEnvironment({ pairingRevision: 2 })
-    const firstCatalog = deferred<{ environments: PublicKnownRuntimeEnvironment[] }>()
-    const secondCatalog = deferred<{ environments: PublicKnownRuntimeEnvironment[] }>()
+    const firstCatalog = Promise.withResolvers<{ environments: PublicKnownRuntimeEnvironment[] }>()
+    const secondCatalog = Promise.withResolvers<{ environments: PublicKnownRuntimeEnvironment[] }>()
     const getStatus = vi
       .fn()
       .mockResolvedValue(createCompatibleRuntimeStatusResponse('runtime-current'))
@@ -884,7 +875,8 @@ describe('runtime-status slice', () => {
   it('queues one current-catalog sweep when a host is removed during probing', async () => {
     const environmentA = makeEnvironment()
     const environmentB = makeEnvironment({ id: 'env-b', name: 'Build Box' })
-    const firstProbe = deferred<ReturnType<typeof createCompatibleRuntimeStatusResponse>>()
+    const firstProbe =
+      Promise.withResolvers<ReturnType<typeof createCompatibleRuntimeStatusResponse>>()
     const getStatus = vi
       .fn()
       .mockImplementationOnce(() => firstProbe.promise)
