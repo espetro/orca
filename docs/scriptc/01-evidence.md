@@ -24,22 +24,22 @@ Entry: `cloud/apps/relay/scriptc/native-e2e.ts`. Machine-local paths in this doc
 
 `probe-scriptc-native-relay.mjs <node-url> <native-url>` → `parity: true`:
 
-| Probe | Status | Notes |
-| --- | --- | --- |
-| `/health` | 200 | |
-| `/ready` | 200 | |
-| `/v1/regions` | 200 | real region-catalog path via stub DB |
-| `/v1/assign` unauthenticated | 401 | |
-| `/v1/assign` invalid token | 401 | |
+| Probe                        | Status | Notes                                |
+| ---------------------------- | ------ | ------------------------------------ |
+| `/health`                    | 200    |                                      |
+| `/ready`                     | 200    |                                      |
+| `/v1/regions`                | 200    | real region-catalog path via stub DB |
+| `/v1/assign` unauthenticated | 401    |                                      |
+| `/v1/assign` invalid token   | 401    |                                      |
 
 Exercises Hono dispatch, JSON writing, zod v4 config parsing incl. `z.preprocess`, bearer rejection.
 
 ## Startup and memory (3 runs each)
 
-| Runtime | Startup to healthy `/health` | Idle RSS |
-| --- | --- | --- |
-| scriptc-native | 118.9 / 115.3 / 220.5 ms | 37.3 MB |
-| Node (tsx) | 896.5 / 1277.8 / 914.7 ms | 60.9 MB |
+| Runtime        | Startup to healthy `/health` | Idle RSS |
+| -------------- | ---------------------------- | -------- |
+| scriptc-native | 118.9 / 115.3 / 220.5 ms     | 37.3 MB  |
+| Node (tsx)     | 896.5 / 1277.8 / 914.7 ms    | 60.9 MB  |
 
 Startup ~7–10x faster; native idle RSS lower by ~23 MB. The native binary's first-run outlier (220 ms) is the cold-file-cache case.
 

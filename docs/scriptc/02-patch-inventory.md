@@ -4,23 +4,23 @@ Two groups: Orca source rewrites (committed in `cloud/apps/relay/src/`) and vend
 
 ## Orca source rewrites
 
-| File | Blocker | Rewrite |
-| --- | --- | --- |
-| `src/app.ts` | SC1090: generic function value in a reassigned `let` (`measureHeld`) | `identityMeasure` helper + immutable `stickyMeasure` property; `measureHeld` becomes a `const`. |
-| `src/assignment/assignment-store.ts` | `??` chains over optional record shapes in the assign path; reserve-mode in-flight guard | `resolved ?? assign` → `let` + `if`; `bookReserve(regionReserve) ?? placeOrSpill(true)` → `if (reserved) return reserved`; reserve-mode `.finally` clears unconditionally (the guard above proves no race). |
-| `src/authentication/stale-if-error-jwks.ts` | SC2020: function-with-properties value | Rename `getKey` → `verify`, then set `.jwks` / `.reload` directly instead of `Object.assign`. |
-| `src/cell/control-flags/cell-flags.ts` | `instanceof z.ZodDefault/…` — native build keeps zod class identity across the module boundary | Shape-based discrimination: `_zod.def.type` kind checks + a `FlagSchemaView` structural type; no `instanceof`. |
-| `src/config.ts` | SC1090: `Set` built from generic array | `new Set<RelayRegion>(regions)` annotation. |
+| File                                        | Blocker                                                                                        | Rewrite                                                                                                                                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app.ts`                                | SC1090: generic function value in a reassigned `let` (`measureHeld`)                           | `identityMeasure` helper + immutable `stickyMeasure` property; `measureHeld` becomes a `const`.                                                                                                             |
+| `src/assignment/assignment-store.ts`        | `??` chains over optional record shapes in the assign path; reserve-mode in-flight guard       | `resolved ?? assign` → `let` + `if`; `bookReserve(regionReserve) ?? placeOrSpill(true)` → `if (reserved) return reserved`; reserve-mode `.finally` clears unconditionally (the guard above proves no race). |
+| `src/authentication/stale-if-error-jwks.ts` | SC2020: function-with-properties value                                                         | Rename `getKey` → `verify`, then set `.jwks` / `.reload` directly instead of `Object.assign`.                                                                                                               |
+| `src/cell/control-flags/cell-flags.ts`      | `instanceof z.ZodDefault/…` — native build keeps zod class identity across the module boundary | Shape-based discrimination: `_zod.def.type` kind checks + a `FlagSchemaView` structural type; no `instanceof`.                                                                                              |
+| `src/config.ts`                             | SC1090: `Set` built from generic array                                                         | `new Set<RelayRegion>(regions)` annotation.                                                                                                                                                                 |
 
 ## Vendor patches (pinned via patchedDependencies)
 
-| Patch | Diagnostic | Change |
-| --- | --- | --- |
-| `pg@8.23.1` | SC1090 exported mutable `let user`; `__defineSetter__('parseInt8')` object-model mutation; `Client.Query = Query` post-class assignment | `let user` → const IIFE capture; setter → `_setInt8Parsers` data property + method; `Client.Query = Query` → `static Query = Query`. |
-| `pg-types@2.2.0` | Startup-site `JSON.parse.bind(JSON)` function-value in `lib/textParsers.js` | `register(114/3802, v => JSON.parse(v))` closures. |
-| `hono@4.13.17` | RegExpRouter static-table build: `path.match(regexp).slice(...)` unguarded match result | Hoist `const matched = path.match(regexp)` and build the slice from it. |
-| `zod@4.6.7` | SC1016: same-module reference inside an import cycle (`fn[CONSTANT_CATCH]` in `v4/core/util.js`) | Use the literal `"~constantCatch"` instead of the constant binding. |
-| `picomatch@4.0.7` (pre-existing) | — | Unrelated, already on main. |
+| Patch                            | Diagnostic                                                                                                                              | Change                                                                                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `pg@8.23.1`                      | SC1090 exported mutable `let user`; `__defineSetter__('parseInt8')` object-model mutation; `Client.Query = Query` post-class assignment | `let user` → const IIFE capture; setter → `_setInt8Parsers` data property + method; `Client.Query = Query` → `static Query = Query`. |
+| `pg-types@2.2.0`                 | Startup-site `JSON.parse.bind(JSON)` function-value in `lib/textParsers.js`                                                             | `register(114/3802, v => JSON.parse(v))` closures.                                                                                   |
+| `hono@4.13.17`                   | RegExpRouter static-table build: `path.match(regexp).slice(...)` unguarded match result                                                 | Hoist `const matched = path.match(regexp)` and build the slice from it.                                                              |
+| `zod@4.6.7`                      | SC1016: same-module reference inside an import cycle (`fn[CONSTANT_CATCH]` in `v4/core/util.js`)                                        | Use the literal `"~constantCatch"` instead of the constant binding.                                                                  |
+| `picomatch@4.0.7` (pre-existing) | —                                                                                                                                       | Unrelated, already on main.                                                                                                          |
 
 ## Disposition of the earlier spike inventory (P1–P10)
 
