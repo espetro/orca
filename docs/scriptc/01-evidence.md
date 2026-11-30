@@ -43,6 +43,8 @@ Exercises Hono dispatch, JSON writing, zod v4 config parsing incl. `z.preprocess
 
 Startup ~7–10x faster; native idle RSS lower by ~23 MB. The native binary's first-run outlier (220 ms) is the cold-file-cache case.
 
+The CI lane reports warm best-of-3 (one warmup run discarded, then the minimum of three): **native 51 ms, Node 558 ms** in one lane run. The gap between cold (118 ms) and warm (51 ms) native startup is the file cache; both are far below Node.
+
 ## Earlier rebaseline evidence (still valid context)
 
 - `scriptc coverage cloud/apps/relay/src/app.ts`: 11,558 statements, 99% static, 27 deferred sites in the production graph; harness build graph reports 42 deferred statements.
