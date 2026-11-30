@@ -135,6 +135,56 @@ describe('benchmark artifact comparison', () => {
     )
   })
 
+  it('uses higher-is-better and explicit units for native runtime summary metrics', () => {
+    const dir = makeTempDir()
+    const baselinePath = writeArtifact(dir, 'native-node.json', {
+      label: 'node',
+      summary: {
+        coldStartupMs: 100,
+        throughputOpsPerSecond: 50,
+        staticCoveragePercent: 90,
+        idleRssBytes: 1024
+      }
+    })
+    const candidatePath = writeArtifact(dir, 'native-scriptc.json', {
+      label: 'scriptc',
+      summary: {
+        coldStartupMs: 50,
+        throughputOpsPerSecond: 100,
+        staticCoveragePercent: 95,
+        idleRssBytes: 512
+      }
+    })
+
+    const comparison = comparePaths(baselinePath, candidatePath)
+
+    expect(
+      comparison.metrics.find((metric) => metric.key === 'summary.coldStartupMs')
+    ).toMatchObject({
+      direction: 'lower-is-better',
+      status: 'improved',
+      unit: 'ms'
+    })
+    expect(
+      comparison.metrics.find((metric) => metric.key === 'summary.throughputOpsPerSecond')
+    ).toMatchObject({
+      direction: 'higher-is-better',
+      status: 'improved',
+      unit: 'ops/s'
+    })
+    expect(
+      comparison.metrics.find((metric) => metric.key === 'summary.staticCoveragePercent')
+    ).toMatchObject({
+      direction: 'higher-is-better',
+      unit: '%'
+    })
+    expect(
+      comparison.metrics.find((metric) => metric.key === 'summary.idleRssBytes')
+    ).toMatchObject({
+      unit: 'bytes'
+    })
+  })
+
   it('rejects invalid benchmark artifacts before comparing partial metrics', () => {
     const dir = makeTempDir()
     const baselinePath = writeArtifact(dir, 'split-invalid.json', {

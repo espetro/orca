@@ -5,10 +5,38 @@ import {
   type AgentStatusEntry,
   type AgentStatusIpcPayload
 } from '../../shared/agent-status-types'
+import { indexAgentStatusRowsByPaneKey } from '../agent-hooks/agent-status-pane-index'
 import type { AgentProviderSessionMetadata } from '../../shared/agent-session-resume'
 import { terminalTitleBlocksExplicitAgentStatus } from './runtime-worktree-status-projection'
 import type { HookLiveAgentRow } from './runtime-terminal-contracts'
 import type { RuntimePtyWorktreeRecord } from './runtime-terminal-state-records'
+
+type RuntimeHookRowsHost = {
+  getProviderSessionRows(paneKey: string): AgentStatusIpcPayload[] | undefined
+  getProviderSessionSnapshot(): AgentStatusIpcPayload[]
+}
+
+export function createRuntimeHookRowsForPane(
+  host: RuntimeHookRowsHost
+): (paneKey: string) => AgentStatusIpcPayload[] {
+  const hookRowsForPane = new Map<string, AgentStatusIpcPayload[]>()
+  let hookRowsByPaneKey: Map<string, AgentStatusIpcPayload[]> | null = null
+  return (paneKey) => {
+    const cached = hookRowsForPane.get(paneKey)
+    if (cached) {
+      return cached
+    }
+    const direct = host.getProviderSessionRows(paneKey)
+    if (direct) {
+      hookRowsForPane.set(paneKey, direct)
+      return direct
+    }
+    hookRowsByPaneKey ??= indexAgentStatusRowsByPaneKey(host.getProviderSessionSnapshot())
+    const rows = hookRowsByPaneKey.get(paneKey) ?? []
+    hookRowsForPane.set(paneKey, rows)
+    return rows
+  }
+}
 
 export function renewRuntimeMobileAgentStatusFromPtyTitle(
   status: AgentStatusEntry | null,

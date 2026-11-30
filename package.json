@@ -51,6 +51,7 @@
     "smoke:orcad-terminal": "node config/scripts/ensure-native-runtime.mjs --runtime=node && pnpm run build:cli && pnpm run build:orcad && node config/scripts/runtime-serve-terminal-smoke.mjs --target orcad",
     "smoke:serve-terminal": "node config/scripts/runtime-serve-terminal-smoke.mjs",
     "bench:serve": "node config/scripts/serve-perf-benchmark.mjs",
+    "bench:scriptc-native": "node config/scripts/scriptc-native-runtime-benchmark.mjs",
     "check:feature-wall-assets": "node config/scripts/check-feature-wall-assets.mjs",
     "generate:rpc-params-catalog": "node config/scripts/generate-rpc-params-catalog.mjs",
     "verify:rpc-params-catalog": "node config/scripts/generate-rpc-params-catalog.mjs --check",
