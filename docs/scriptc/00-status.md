@@ -32,9 +32,9 @@ scriptc wall time excludes the Orca TypeScript emission step.
 | Lane                                           | Latest wall time | Target status                     |
 | ---------------------------------------------- | ---------------: | --------------------------------- |
 | CLI package island                             |           18.5 s | under 5 min                       |
-| orcad backend package island                   |           42.2 s | under 5 min                       |
+| orcad backend package island                   |      40.5–42.2 s | under 5 min                       |
 | static daemon, warm small-edit rebuild         |          232.9 s | under 5 min                       |
-| static daemon, cold/cache-invalidating rebuild |  about 304–310 s | under 10 min, slightly over 5 min |
+| static daemon, cold/cache-invalidating rebuild |  about 304–318 s | under 10 min, slightly over 5 min |
 
 The previous monolithic backend/native CLI approach cost about 45 minutes for backend exploration and about 16 minutes uncached for the static CLI. Thin native launchers plus package-scoped Node islands are the compile-time fix, consistent with the doop/t3code fork learnings. `tsgo`, stream checking, incremental lowering, release optimization, `--strip`, and native partition caching remain enabled.
 
