@@ -1,0 +1,54 @@
+diff --git a/lib/defaults.js b/lib/defaults.js
+--- a/lib/defaults.js
++++ b/lib/defaults.js
+@@ -1,11 +1,13 @@
+ 'use strict'
+ 
+-let user
+-try {
+-  user = process.platform === 'win32' ? process.env.USERNAME : process.env.USER
+-} catch {
+-  // ignore, e.g., Deno without --allow-env
+-}
++const user = (() => {
++  try {
++    return process.platform === 'win32' ? process.env.USERNAME : process.env.USER
++  } catch {
++    // ignore, e.g., Deno without --allow-env
++    return undefined
++  }
++})()
+ 
+ module.exports = {
+   // database host. defaults to localhost
+@@ -88,7 +90,8 @@
+ const parseBigIntegerArray = pgTypes.getTypeParser(1016, 'text')
+ 
+ // parse int8 so you can get your count values as actual numbers
+-module.exports.__defineSetter__('parseInt8', function (val) {
++module.exports._setInt8Parsers = function (val) {
+   pgTypes.setTypeParser(20, 'text', val ? pgTypes.getTypeParser(23, 'text') : parseBigInteger)
+   pgTypes.setTypeParser(1016, 'text', val ? pgTypes.getTypeParser(1007, 'text') : parseBigIntegerArray)
+-})
++}
++module.exports.parseInt8 = false
+diff --git a/lib/client.js b/lib/client.js
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -48,6 +48,8 @@
+ }
+ 
+ class Client extends EventEmitter {
++  static Query = Query
++
+   constructor(config) {
+     super()
+ 
+@@ -766,7 +768,4 @@
+   }
+ }
+ 
+-// expose a Query constructor
+-Client.Query = Query
+-
+ module.exports = Client

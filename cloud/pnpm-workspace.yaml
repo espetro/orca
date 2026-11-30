@@ -3,3 +3,7 @@ packages:
   - packages/*
 
 minimumReleaseAge: 4320
+
+patchedDependencies:
+  pg@8.22.0: patches/pg@8.22.0.patch
+  pg-types@2.2.0: patches/pg-types@2.2.0.patch

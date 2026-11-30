@@ -561,9 +561,8 @@ export function createRelayApp(
         relayHostId: body.data.relayHostId
       }
       // This also migrates credentials created by the staging-only combined service.
-      const assignment =
-        (await operations.assignments.resolve(identity)) ??
-        (await operations.assignments.assign(identity))
+      let assignment = await operations.assignments.resolve(identity)
+      if (!assignment) assignment = await operations.assignments.assign(identity)
       return context.json({
         v: 1,
         cellUrl: assignment.cellUrl,
