@@ -63,7 +63,7 @@ class FakeEnvironmentStoreWorker extends EventEmitter {
   }
 }
 
-vi.mock('../../../main/worker-threads/worker-thread-spawn', () => ({
+vi.mock('../../../main/worker-threads/worker-thread-spawn.ts', () => ({
   spawnWorkerThread: () => new FakeEnvironmentStoreWorker()
 }))
 

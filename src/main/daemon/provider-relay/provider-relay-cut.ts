@@ -14,11 +14,9 @@ export class ProviderRelayCut {
   /** Every line through here is in the client's journal, as it said. */
   private saved = 0
 
-  record(
-    seq: number,
-    keepFrom: number | undefined,
-    { cut, cutKeys, savedThrough }: ProviderRelayAckOptions
-  ) {
+  record(seq: number, keepFrom: number | undefined, options: ProviderRelayAckOptions) {
+    // scriptc: emitted JavaScript treats parameter destructuring as required properties.
+    const { cut, cutKeys, savedThrough } = options
     this.saved = Math.max(this.saved, Math.min(seq, savedThrough ?? 0))
     if (cut) {
       // Kept from `keepFrom` on, the cut is before it: a replay from there starts inside the item.

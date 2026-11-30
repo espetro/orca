@@ -190,10 +190,12 @@ export abstract class OrcaRuntimeWithFailedStartPanes extends OrcaRuntimeWithCre
   private async keepFailedStartPane(
     worktreeSelector: string,
     pane: FailedStartPane,
-    { title, wslUserAct }: TerminalCreateOptions,
+    options: TerminalCreateOptions,
     error: unknown,
     ...evidence: TerminalWorkspaceCreationEvidence
   ): Promise<void> {
+    // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
+    const { title, wslUserAct } = options
     if (error instanceof PaneOwnerContentionError) {
       // Another owner's terminal runs in the pane; the window attaches to it.
       return

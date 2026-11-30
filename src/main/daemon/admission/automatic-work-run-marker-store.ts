@@ -123,11 +123,15 @@ export class AutomaticWorkRunMarker {
     if (!this.path || !this.boot || !this.ownsEndpoint()) {
       return
     }
+    // scriptc: object literals cannot consume private fields directly; local copies preserve the same values.
+    const boot = this.boot
+    const markerState = this.stopRequested ? 'clean-exit' : state
+    const mode = this.currentMode
     const marker: AutomaticWorkRunMarkerFile = {
       schemaVersion: 1,
-      boot: this.boot,
-      state: this.stopRequested ? 'clean-exit' : state,
-      mode: this.currentMode
+      boot,
+      state: markerState,
+      mode
     }
     try {
       writeFileDurableSync(

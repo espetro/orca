@@ -57,12 +57,10 @@ export abstract class OrcaRuntimeWithRestoredHandlePaneStart extends OrcaRuntime
 /** Bound this caller by abort/deadline/start cap; the shared start continues for other callers. */
 function withinCallerBounds<T>(
   start: Promise<T>,
-  {
-    signal,
-    timeoutMs,
-    startTimeoutMs
-  }: { signal?: AbortSignal; timeoutMs?: number; startTimeoutMs: number }
+  bounds: { signal?: AbortSignal; timeoutMs?: number; startTimeoutMs: number }
 ): Promise<T> {
+  // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
+  const { signal, timeoutMs, startTimeoutMs } = bounds
   if (signal?.aborted) {
     return Promise.reject(new Error('request_aborted'))
   }

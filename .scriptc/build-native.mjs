@@ -1,0 +1,182 @@
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  symlinkSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
+import { join, resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+
+const root = resolve(import.meta.dirname, '..')
+const scriptcRepo = process.env.SCRIPTC_REPO ?? resolve(root, '../scriptc')
+const node = process.execPath
+const pnpm = process.env.PNPM ?? 'pnpm'
+const libnode = process.env.SCRIPTC_LIBNODE ?? join(scriptcRepo, 'packages/libnode-linux-x64-gnu')
+const targets = process.argv.slice(2)
+if (targets.length === 0) {
+  throw new Error(
+    'usage: node .scriptc/build-native.mjs <cli|cli-static|daemon|orcad|orcad-thin|all> [more targets]'
+  )
+}
+const selected = targets.includes('all') ? ['cli', 'daemon', 'orcad-thin', 'orcad-island'] : targets
+
+function run(command, args, env = {}) {
+  console.log(`+ ${command} ${args.join(' ')}`)
+  const result = spawnSync(command, args, {
+    cwd: root,
+    stdio: 'inherit',
+    env: { ...process.env, ...env }
+  })
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1)
+  }
+}
+
+if (selected.some((target) => target !== 'orcad-thin')) {
+  run(pnpm, ['--dir', 'src/packages/process-host', 'build'])
+}
+if (selected.includes('cli') || selected.includes('cli-static')) {
+  run(pnpm, ['exec', 'tsc', '-p', '.scriptc/tsconfig.emit-esm.json', '--pretty', 'false'])
+}
+if (selected.includes('daemon')) {
+  run(pnpm, ['exec', 'tsc', '-p', '.scriptc/tsconfig.emit-daemon-esm.json', '--pretty', 'false'])
+}
+if (selected.includes('orcad')) {
+  run(pnpm, ['exec', 'tsc', '-p', '.scriptc/tsconfig.emit-orcad-esm.json', '--pretty', 'false'])
+}
+if (selected.includes('orcad-thin')) {
+  run(pnpm, [
+    'exec',
+    'tsc',
+    '-p',
+    '.scriptc/tsconfig.emit-orcad-thin-esm.json',
+    '--pretty',
+    'false'
+  ])
+}
+if (selected.includes('orcad-island') && !selected.includes('orcad')) {
+  run(pnpm, ['exec', 'tsc', '-p', '.scriptc/tsconfig.emit-orcad-esm.json', '--pretty', 'false'])
+}
+const emittedDirs = []
+if (selected.includes('cli') || selected.includes('cli-static')) {
+  emittedDirs.push('out-esm')
+}
+if (selected.includes('daemon')) {
+  emittedDirs.push('out-daemon-esm')
+}
+if (selected.includes('orcad') || selected.includes('orcad-island')) {
+  emittedDirs.push('out-orcad-esm')
+}
+if (selected.includes('orcad-thin')) {
+  emittedDirs.push('out-orcad-thin-esm')
+}
+run(node, [
+  '.scriptc/prepare-emitted-esm.mjs',
+  ...emittedDirs.filter((dir) => existsSync(join(root, dir)))
+])
+
+if (selected.includes('cli')) {
+  const cliRoot = join(root, 'out-esm')
+  cpSync(join(root, '.scriptc/cli-island-host.mjs'), join(cliRoot, 'island-host.mjs'))
+  writeFileSync(
+    join(cliRoot, 'package.json'),
+    `${JSON.stringify({ name: '@orca/cli-backend', type: 'module' }, null, 2)}\n`
+  )
+  const scopedDir = join(root, 'node_modules/@orca')
+  mkdirSync(scopedDir, { recursive: true })
+  const link = join(scopedDir, 'cli-backend')
+  rmSync(link, { recursive: true, force: true })
+  symlinkSync('../../out-esm', link, process.platform === 'win32' ? 'junction' : 'dir')
+  writeFileSync(join(cliRoot, 'orca'), '')
+  chmodSync(join(cliRoot, 'orca'), 0o755)
+}
+
+if (selected.includes('orcad-island')) {
+  const backendRoot = join(root, 'out-orcad-esm')
+  cpSync(join(root, '.scriptc/orcad-island-host.mjs'), join(backendRoot, 'island-host.mjs'))
+  writeFileSync(
+    join(backendRoot, 'package.json'),
+    `${JSON.stringify({ name: '@orca/orcad-backend', type: 'module' }, null, 2)}\n`
+  )
+  const scopedDir = join(root, 'node_modules/@orca')
+  mkdirSync(scopedDir, { recursive: true })
+  const link = join(scopedDir, 'orcad-backend')
+  rmSync(link, { recursive: true, force: true })
+  symlinkSync('../../out-orcad-esm', link, process.platform === 'win32' ? 'junction' : 'dir')
+  writeFileSync(join(backendRoot, 'orcad'), '')
+  chmodSync(join(backendRoot, 'orcad'), 0o755)
+  const packagedDaemonDir = join(backendRoot, 'out/main')
+  mkdirSync(packagedDaemonDir, { recursive: true })
+  const daemonLink = join(packagedDaemonDir, 'daemon-entry.js')
+  rmSync(daemonLink, { force: true })
+  writeFileSync(daemonLink, "import '../../src/main/daemon/daemon-entry.js'\n")
+}
+
+if (selected.includes('daemon') || selected.includes('orcad')) {
+  const packagedDaemonDir = join(root, '.scriptc/orcad-esm/out/main')
+  mkdirSync(packagedDaemonDir, { recursive: true })
+  const link = join(packagedDaemonDir, 'daemon-entry.js')
+  rmSync(link, { force: true })
+  symlinkSync('../../../../out-daemon-esm/src/main/daemon/daemon-entry.js', link)
+}
+
+const entries = {
+  cli: ['.scriptc/cli-island/index.mjs', '/tmp/orca-cli-native'],
+  'cli-static': ['.scriptc/cli-esm/index.mjs', '/tmp/orca-cli-static-native'],
+  daemon: ['.scriptc/daemon-esm/index.mjs', '/tmp/orca-daemon-native'],
+  orcad: ['.scriptc/orcad-esm/index.mjs', '/tmp/orca-orcad-native'],
+  'orcad-island': ['.scriptc/orcad-island/index.mjs', '/tmp/orca-orcad-island-native'],
+  'orcad-thin': ['.scriptc/orcad-thin-esm/index.mjs', '/tmp/orca-orcad-thin-native']
+}
+const compileOrder = [...selected].sort((a, b) => (a === 'daemon' ? -1 : b === 'daemon' ? 1 : 0))
+for (const target of compileOrder) {
+  const entry = entries[target]
+  if (!entry) {
+    throw new Error(`unknown target ${target}`)
+  }
+  const targetStarted = Date.now()
+  if (target === 'orcad-island' && existsSync(entries.daemon[1])) {
+    const packagedDaemon = join(root, 'out-orcad-esm/out/main/daemon-entry')
+    cpSync(entries.daemon[1], packagedDaemon)
+    chmodSync(packagedDaemon, 0o755)
+  }
+  run(
+    node,
+    [
+      '--stack-size=8192',
+      '--import',
+      join(scriptcRepo, 'node_modules/tsx/dist/loader.mjs'),
+      join(scriptcRepo, 'packages/cli/src/main.ts'),
+      'build',
+      entry[0],
+      '-o',
+      entry[1],
+      '--optimization',
+      'release',
+      '--strip',
+      '--libnode',
+      target === 'orcad-island' || target === 'cli' ? 'beside' : libnode
+    ],
+    {
+      NODE_OPTIONS: '--max-old-space-size=16384',
+      SCRIPTC_CHECKER: 'tsgo',
+      SCRIPTC_CHECKER_SERVER: '0',
+      GOMAXPROCS: '1',
+      GOMEMLIMIT: '2500MiB',
+      GOGC: '50',
+      SCRIPTC_CHECK_STREAM_MODE: '1',
+      SCRIPTC_INCR_LOWERING: '1',
+      SCRIPTC_INCR_LOWERING_FIRST: '1',
+      SCRIPTC_LIBNODE: libnode,
+      SCRIPTC_TIMING: '1'
+    }
+  )
+  if (target === 'orcad-island') {
+    // scriptc: package snapshots do not preserve the daemon executable bit.
+    chmodSync(`${entry[1]}.libnode/modules/repos/orca/out-orcad-esm/out/main/daemon-entry`, 0o755)
+  }
+  console.log(`${target} scriptc wall seconds: ${((Date.now() - targetStarted) / 1000).toFixed(1)}`)
+}

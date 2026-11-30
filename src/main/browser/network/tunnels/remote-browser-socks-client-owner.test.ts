@@ -7,7 +7,7 @@ import {
   loadWindowsSecurityAsync,
   resetWindowsSecurityLoadForTests,
   setWindowsSecurityForTests
-} from '../../../../shared/secure-storage/windows-security-addon'
+} from '../../../../shared/secure-storage/windows-security-addon.ts'
 import {
   createFakeWindowsSecurity,
   FAKE_USER_SID

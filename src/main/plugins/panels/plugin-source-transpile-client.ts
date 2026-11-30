@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs'
-import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn.ts'
 import type { WorkerRequestTransport } from '../../worker-threads/worker-thread-transport'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../worker-threads/worker-thread-entry-path'
+} from '../../worker-threads/worker-thread-entry-path.ts'
 import type {
   PluginSourceTranspiled,
   PluginSourceTranspileRequest,

@@ -1,6 +1,8 @@
 import { normalizeSourceControlAiActionDefaults } from '../../source-control/ai/recipes/source-control-ai-actions'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+// scriptc: keep zod boundary values in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../scriptc/scriptc-dynamic-value'
 import { OptionalTuiAgent } from '../workspaces/worktree-params'
 import { isTuiAgent } from '../../agent-launch/catalog/tui-agent-config'
 import { FullGitObjectId, WorktreeSelector } from './git-core-params'
@@ -226,6 +228,6 @@ export const GitRemoteCommitUrl = lazyZodSchema(() =>
     sha: z
       .unknown()
       .transform((v) => (typeof v === 'string' ? v : ''))
-      .pipe(FullGitObjectId)
+      .pipe(scriptcDynamicValue(FullGitObjectId))
   })
 )

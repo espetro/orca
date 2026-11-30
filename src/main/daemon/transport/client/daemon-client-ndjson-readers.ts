@@ -29,7 +29,7 @@ export function attachControlResponseReader(
   socket.on('data', onData)
   onData(remainder)
   socket.resume()
-  return () => socket.off('data', onData)
+  return () => socket.removeListener('data', onData)
 }
 
 export type StreamEventReaderFraming = {

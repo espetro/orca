@@ -1,6 +1,13 @@
-import { globalRegistry, type ZodType } from 'zod'
+/* oxlint-disable typescript/no-explicit-any -- scriptc native Proxy handlers must be dynamically typed. */
+import type { ZodType } from 'zod'
+import { globalRegistry } from 'zod/v4/core'
 
 const lazyResolvers = new WeakMap<object, () => ZodType>()
+
+// scriptc: emitted JS otherwise proves the proxy target is only `{}` at the registry boundary.
+function eraseType<T>(value: T): T {
+  return value
+}
 
 /**
  * Defers Zod v4 schema construction until first property access so unused RPC/IPC
@@ -17,7 +24,7 @@ export function lazyZodSchema<T extends ZodType>(factory: () => T): T {
       const meta = globalRegistry.get(materialized)
       if (meta !== undefined) {
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The proxy forwards every ZodType member of the materialized T instance.
-        globalRegistry.add(proxy as unknown as T, meta)
+        globalRegistry.add(eraseType(proxy) as unknown as T, meta)
       }
     }
     return materialized
@@ -27,27 +34,29 @@ export function lazyZodSchema<T extends ZodType>(factory: () => T): T {
   // processors, which then miss that map and crash. Hiding it makes core processSchema
   // fall back to the identical ctx.processors[def.type] called with the proxy itself.
   const internals = (schema: T): object => {
-    if (maskedInternals === undefined) {
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ZodType['_zod'] internals are always a non-null object.
-      maskedInternals = new Proxy(schema._zod as unknown as object, {
-        get(target, prop) {
-          if (prop === 'processJSONSchema') {
-            return undefined
-          }
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Dynamic Proxy forwarding reads any PropertyKey off the materialized schema's _zod internals.
-          return (target as Record<PropertyKey, unknown>)[prop]
-        },
-        has(target, prop) {
-          return prop === 'processJSONSchema' ? false : Reflect.has(target, prop)
-        }
-      })
+    if (maskedInternals !== undefined) {
+      return maskedInternals
     }
-    return maskedInternals
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ZodType['_zod'] internals are always a non-null object.
+    const masked = new Proxy(schema._zod as unknown as object, {
+      get(target: any, prop: string | symbol): any {
+        if (prop === 'processJSONSchema') {
+          return undefined
+        }
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Dynamic Proxy forwarding reads any PropertyKey off the materialized schema's _zod internals.
+        return (target as Record<PropertyKey, unknown>)[prop]
+      },
+      has(target: any, prop: string | symbol): any {
+        return prop === 'processJSONSchema' ? false : Reflect.has(target, prop)
+      }
+    })
+    maskedInternals = masked
+    return masked
   }
   const proxy = new Proxy(
     {},
     {
-      get(_target, prop) {
+      get(_target: any, prop: string | symbol): any {
         const schema = resolve()
         if (prop === '_zod') {
           return internals(schema)
@@ -56,17 +65,17 @@ export function lazyZodSchema<T extends ZodType>(factory: () => T): T {
         const value: unknown = (schema as Record<PropertyKey, unknown>)[prop]
         return typeof value === 'function' ? value.bind(schema) : value
       },
-      has(_target, prop) {
+      has(_target: any, prop: string | symbol): any {
         return Reflect.has(resolve(), prop)
       },
-      ownKeys() {
+      ownKeys(): any {
         return Reflect.ownKeys(resolve())
       },
-      getOwnPropertyDescriptor(_target, prop) {
+      getOwnPropertyDescriptor(_target: any, prop: string | symbol): any {
         const descriptor = Reflect.getOwnPropertyDescriptor(resolve(), prop)
         return descriptor ? { ...descriptor, configurable: true } : undefined
       },
-      getPrototypeOf() {
+      getPrototypeOf(): any {
         return Reflect.getPrototypeOf(resolve())
       }
     }

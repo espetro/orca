@@ -17,7 +17,7 @@ import {
   hardenExistingSecureFile,
   writeSecureFile
 } from '../../../shared/secure-storage/secure-file'
-import { restrictWindowsFile } from '../../../shared/secure-storage/secure-path-windows-acl'
+import { restrictWindowsFile } from '../../../shared/secure-storage/secure-path-windows-acl.ts'
 import { ORCAD_MASTER_KEY_BYTES } from './orcad-secret-sealing'
 import {
   hasErrorCode,

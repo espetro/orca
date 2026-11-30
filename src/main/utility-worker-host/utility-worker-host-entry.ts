@@ -1,7 +1,7 @@
 import type { Worker } from 'node:worker_threads'
 import { installFatalSignalListenerGuard } from '../crash-reporting/fatal-signal-listener-guard'
 import { sampleUtilityWorkerHeaps } from './utility-worker-heap-sampler'
-import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn.ts'
 import { setWorkerLargeSendLog } from '../worker-threads/worker-send-ledger'
 import {
   UTILITY_WORKER_RELAY_EXPIRED,

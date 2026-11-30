@@ -9,6 +9,7 @@ import {
   type DaemonSocketIdentity
 } from './daemon-endpoint-ownership'
 import { probeSocketConnect } from './daemon-endpoint-probe'
+import { unrefTimer } from '../../../../shared/timers/unref-timer'
 import { unlinkOwnedDaemonPidFile, unlinkOwnedDaemonTokenFile } from '../../launch/daemon-spawner'
 
 type DaemonEndpointLifecycleOptions = {
@@ -141,7 +142,8 @@ export class DaemonEndpointLifecycle {
       () => this.checkOwnership(),
       DaemonEndpointLifecycle.OWNERSHIP_POLL_MS
     )
-    this.ownershipTimer.unref()
+    // scriptc: native timer handles do not expose unref; the shared guard preserves Node behavior.
+    unrefTimer(this.ownershipTimer)
   }
 
   private checkOwnership(): void {

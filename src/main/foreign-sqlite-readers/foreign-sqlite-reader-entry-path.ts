@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import {
   resolveWorkerThreadEntryPath,
   type WorkerEntryLayout
-} from '../worker-threads/worker-thread-entry-path'
+} from '../worker-threads/worker-thread-entry-path.ts'
 
 // Electron-free: the OpenCode scanner reaches this from plain-Node processes too.
 

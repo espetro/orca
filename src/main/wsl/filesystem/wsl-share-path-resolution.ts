@@ -1,5 +1,4 @@
 import { realpath, realpathSync } from 'node:fs'
-import { promisify } from 'node:util'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 
 const EXTENDED_UNC_PREFIX = /^[\\/]{2}\?[\\/]UNC[\\/]/i
@@ -28,7 +27,12 @@ export function resolvesIntoWslShare(path: string, platform = process.platform):
   }
 }
 
-const realpathNative = promisify(realpath.native)
+// scriptc: promisify has no lowering for realpath.native; this is the same callback contract.
+function realpathNative(path: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    realpath.native(path, (error, resolved) => (error ? reject(error) : resolve(resolved)))
+  })
+}
 
 /** `resolvesIntoWslShare` without blocking the calling thread on the drive-root lookup. */
 export async function resolvesIntoWslShareAsync(

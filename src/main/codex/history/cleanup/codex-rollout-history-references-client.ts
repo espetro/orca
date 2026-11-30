@@ -1,10 +1,10 @@
 import { join } from 'node:path'
 import type { Worker } from 'node:worker_threads'
-import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn.ts'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../../worker-threads/worker-thread-entry-path'
+} from '../../../worker-threads/worker-thread-entry-path.ts'
 import { getOrcaUserDataPath } from '../../configuration/homes/codex-home-paths'
 import type { CodexRolloutHistoryReferences } from './codex-rollout-history-references'
 import type {

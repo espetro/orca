@@ -55,7 +55,7 @@ function connectPipe(path: string, nonce: string, fd: number): Promise<Socket> {
           return
         }
         clearTimeout(timer)
-        socket.off('error', fail)
+        socket.removeListener('error', fail)
         socket.on('error', () => {})
         resolve(socket)
       })

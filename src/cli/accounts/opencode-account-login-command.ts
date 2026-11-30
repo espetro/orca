@@ -1,5 +1,7 @@
 import type { ChildProcess } from 'node:child_process'
 import { spawnProcess } from '@orca/process-host'
+// scriptc: keep island exports in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../shared/scriptc/scriptc-dynamic-value'
 import {
   forceTerminateProcessTree,
   signalProcessTree
@@ -57,7 +59,12 @@ async function probeStandaloneLogin(
   env: NodeJS.ProcessEnv,
   session: InteractiveLoginSession
 ): Promise<boolean> {
-  const child = spawnProcess({ program, args, env, detached: process.platform !== 'win32' })
+  const child = scriptcDynamicValue(spawnProcess)({
+    program,
+    args,
+    env,
+    detached: process.platform !== 'win32'
+  })
   const output = createOutputSink(64 * 1024)
   let result: { code: number | null } | undefined
   let closed = false
@@ -217,7 +224,11 @@ async function waitForProbe(promise: Promise<void>, ms: number): Promise<boolean
 
 function killProbeRoot(child: ChildProcess, signal?: NodeJS.Signals): void {
   try {
-    child.kill(signal)
+    if (signal === undefined) {
+      child.kill()
+    } else {
+      child.kill(signal)
+    }
   } catch {
     /* already gone */
   }

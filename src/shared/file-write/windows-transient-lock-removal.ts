@@ -1,6 +1,5 @@
 // Windows handles from AV/indexers/children/DLLs can briefly outlive deletion. Share bounded EBUSY/ENOTEMPTY/EPERM retries with teardown so passing tests do not fail during cleanup.
 
-import type { RmOptions } from 'node:fs'
 import { rmSync } from 'node:fs'
 import { rm as nodeRm } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -10,7 +9,14 @@ export const WINDOWS_RM_RETRY_DELAY_MS = 150
 const WINDOWS_REMOVE_PASS_DELAYS_MS = [250, 500, 1_000, 2_000]
 
 /** For `rmSync` only: its native retry loop is top-level, but async `rm` retries per entry and multiplies. */
-export function transientLockRemovalOptions(): RmOptions {
+type RemoveTreeOptions = {
+  recursive: boolean
+  force: boolean
+  maxRetries?: number
+  retryDelay?: number
+}
+
+export function transientLockRemovalOptions(): RemoveTreeOptions {
   const base = { recursive: true, force: true }
   if (process.platform !== 'win32') {
     return base
@@ -57,7 +63,7 @@ export function removeTreeSync(targetPath: string): void {
   }
 }
 
-type AsyncRm = (path: string, options: RmOptions) => Promise<void>
+type AsyncRm = (path: string, options: RemoveTreeOptions) => Promise<void>
 
 /** Recursive async delete; a transient Windows lock repeats the whole pass from one bounded budget. */
 export async function removeTree(

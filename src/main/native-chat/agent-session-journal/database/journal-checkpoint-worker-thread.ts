@@ -1,5 +1,5 @@
 import { setTimeout, clearTimeout } from 'node:timers'
-import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn.ts'
 import type { WorkerRequestTransport } from '../../../worker-threads/worker-thread-transport'
 import { journalCheckpointWorkerSource } from './journal-checkpoint-worker-source'
 import { JOURNAL_SIZE_LIMIT_BYTES } from './journal-database'

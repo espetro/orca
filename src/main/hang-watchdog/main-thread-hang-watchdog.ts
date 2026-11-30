@@ -1,7 +1,7 @@
 import { setMenuBarHostListener, type MenuBarHost } from '../tray/mac-menu-bar-host'
 import type { Worker } from 'node:worker_threads'
 import os from 'node:os'
-import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn.ts'
 import { app, powerMonitor } from 'electron'
 import { hangDetectionMarkerPath } from './hang-detection-marker'
 import { resolveHangWatchdogWorkerPath } from './hang-watchdog-worker-path'

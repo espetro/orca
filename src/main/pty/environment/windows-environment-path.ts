@@ -1,4 +1,3 @@
-import type { execFile, execFileSync } from 'node:child_process'
 import { expandWindowsEnvironmentVariables } from '../../../shared/shell/launch/windows-environment-expansion'
 import { getRegExePath } from '../../windows/windows-command-paths'
 import { runProcess } from '@orca/process-host'
@@ -9,8 +8,18 @@ import {
 } from './windows-path-registry-fallback'
 import { readWindowsPathRegistry } from './windows-path-registry-reader'
 
-type ExecFile = typeof execFile
-type ExecFileSync = typeof execFileSync
+// scriptc: the wide child_process types have no lowering; these are the callback shapes this file uses.
+type ExecFile = (
+  executable: string,
+  args: string[],
+  options: { encoding: 'utf8'; timeout: number; windowsHide: boolean },
+  callback: (error: unknown, stdout: string | Buffer) => void
+) => void
+type ExecFileSync = (
+  executable: string,
+  args: string[],
+  options: { encoding: 'utf8'; timeout: number; windowsHide: boolean }
+) => string | Buffer
 
 type ReadWindowsPathOptions = {
   execFile?: ExecFile
@@ -204,7 +213,7 @@ export function readPersistedWindowsPathSegments(options: ReadWindowsPathOptions
           })
           return {
             failed: false,
-            segments: registryOutputSegments(output, valueName, env, pathDelimiter)
+            segments: registryOutputSegments(String(output), valueName, env, pathDelimiter)
           }
         } catch {
           return { failed: true, segments: [] }

@@ -1,5 +1,5 @@
 import { unrefTimer } from '../../../shared/timers/unref-timer'
-import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn.ts'
 import { LazyWorkerThreadHost } from '../../worker-threads/lazy-worker-thread-host'
 import type { WorkerThreadFactory } from '../../worker-threads/worker-thread-transport'
 

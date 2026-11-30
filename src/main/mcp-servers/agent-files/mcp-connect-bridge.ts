@@ -10,6 +10,8 @@ import {
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
 import { spawnProcess } from '@orca/process-host'
+// scriptc: keep island exports in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../../shared/scriptc/scriptc-dynamic-value'
 import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
 import { answerWithNoTools } from './mcp-no-tools-server'
 
@@ -54,7 +56,7 @@ async function serveNoTools(version: string): Promise<void> {
 async function runCommand(
   connection: Extract<McpServerConnection, { command: string }>
 ): Promise<number> {
-  const child = spawnProcess({
+  const child = scriptcDynamicValue(spawnProcess)({
     program: connection.command,
     args: connection.args,
     cwd: process.cwd(),

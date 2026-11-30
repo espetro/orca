@@ -10,7 +10,7 @@ import {
 import {
   loadWindowsSecurityAsync,
   type WindowsSecurity
-} from '../../../../shared/secure-storage/windows-security-addon'
+} from '../../../../shared/secure-storage/windows-security-addon.ts'
 
 export type SocksClientOwnerVerdict =
   /** `unreadableOwnProcess`: the owner is one of this app's processes, but its account couldn't be read. */

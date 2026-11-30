@@ -33,7 +33,10 @@ export type AcpTurnFailureEvidence = {
 /** Keep the first diagnostic and established causes when a later RPC error is generic. */
 export function mergeAcpTurnFailureEvidence(
   previous: AcpTurnFailureEvidence | undefined,
-  {
+  report: AcpTurnFailureReport
+): AcpTurnFailureEvidence {
+  // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
+  const {
     stopReason,
     failureDetail: text,
     failureFrame,
@@ -41,8 +44,7 @@ export function mergeAcpTurnFailureEvidence(
     modelNotSelected,
     usageLimit,
     providerFailure
-  }: AcpTurnFailureReport
-): AcpTurnFailureEvidence {
+  } = report
   const authenticationRequired = notSignedIn === true || previous?.notSignedIn === true
   return {
     text:

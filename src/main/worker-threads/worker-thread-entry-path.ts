@@ -1,5 +1,5 @@
 import { basename, dirname, join } from 'node:path'
-import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment.ts'
 
 /** Keep this reachable from plain-Node entries; the build guard rejects Electron imports here. */
 export type WorkerEntryLayout = {
@@ -29,12 +29,11 @@ export function resolveMainBundleDir(moduleDir: string): string {
 }
 
 export function currentWorkerEntryLayout(moduleDir: string): WorkerEntryLayout {
+  // scriptc: Node's Process type has no Electron resourcesPath; Reflect.get preserves the ordinary property read.
+  const resourcesPath: unknown = Reflect.get(process, 'resourcesPath')
   return {
     isPackaged: hasAppEnvironment() && getAppEnvironment().isPackaged(),
-    resourcesPath:
-      'resourcesPath' in process && typeof process.resourcesPath === 'string'
-        ? process.resourcesPath
-        : undefined,
+    resourcesPath: typeof resourcesPath === 'string' ? resourcesPath : undefined,
     moduleDir: resolveMainBundleDir(moduleDir)
   }
 }

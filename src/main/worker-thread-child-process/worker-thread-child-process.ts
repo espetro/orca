@@ -1,12 +1,12 @@
 import type { Worker } from 'node:worker_threads'
 import { assertWslNotLatchedAbsent } from '@orca/process-host/wsl-not-installed-latch'
-import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn.ts'
 import { LazyWorkerThreadHost } from '../worker-threads/lazy-worker-thread-host'
 import type { WorkerThreadFactory } from '../worker-threads/worker-thread-transport'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../worker-threads/worker-thread-entry-path'
+} from '../worker-threads/worker-thread-entry-path.ts'
 import type {
   WorkerThreadChildEvent,
   WorkerThreadChildRequest,

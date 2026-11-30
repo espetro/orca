@@ -1,5 +1,21 @@
-import { unrefTimer } from '../../shared/timers/unref-timer'
+import { unrefTimer } from '../../shared/timers/unref-timer.ts'
 import type { WorkerRequestTransport, WorkerThreadFactory } from './worker-thread-transport'
+
+type LazyWorkerThreadHostOptions<TResponse> = {
+  factory: WorkerThreadFactory
+  idleTeardownMs: number
+  onMessage: (response: TResponse) => void
+  onError: (error: Error) => void
+  onExit: (code: number) => void
+  /** No active or queued requests; checked again at idle expiry. */
+  isIdle: () => boolean
+  /** Called only for the first spawn failure. */
+  onUnavailable: (error: unknown) => void
+  /** Native calls can delay termination; wait for exit before spawning another worker (#24572). */
+  awaitRetirement?: boolean
+  /** Usage ownership fences require exact exit proof after termination fails. */
+  strictRetirement?: boolean
+}
 
 /** Clients own request state and must fail queued calls when spawning fails. */
 export class LazyWorkerThreadHost<TResponse> {
@@ -10,23 +26,11 @@ export class LazyWorkerThreadHost<TResponse> {
   private lastSpawnFailure: unknown
   private retiring: { completion: Promise<void>; failure?: unknown } | null = null
 
-  constructor(
-    private readonly options: {
-      factory: WorkerThreadFactory
-      idleTeardownMs: number
-      onMessage: (response: TResponse) => void
-      onError: (error: Error) => void
-      onExit: (code: number) => void
-      /** No active or queued requests; checked again at idle expiry. */
-      isIdle: () => boolean
-      /** Called only for the first spawn failure. */
-      onUnavailable: (error: unknown) => void
-      /** Native calls can delay termination; wait for exit before spawning another worker (#24572). */
-      awaitRetirement?: boolean
-      /** Usage ownership fences require exact exit proof after termination fails. */
-      strictRetirement?: boolean
-    }
-  ) {}
+  private readonly options: LazyWorkerThreadHostOptions<TResponse>
+
+  constructor(options: LazyWorkerThreadHostOptions<TResponse>) {
+    this.options = options
+  }
 
   get current(): WorkerRequestTransport | null {
     return this.worker

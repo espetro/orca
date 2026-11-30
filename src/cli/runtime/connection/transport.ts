@@ -40,7 +40,9 @@ export async function sendRequest<TResult>(
     requestSelection?: RuntimeRequestSelection
   } = {}
 ): Promise<RuntimeRpcResponse<TResult>> {
-  const { classifySocketError = runtimeAccessDeniedError, requestSelection } = options
+  // scriptc: avoid a destructuring-default function binding; the field is never null by contract.
+  const classifySocketError = options.classifySocketError ?? runtimeAccessDeniedError
+  const requestSelection = options.requestSelection
   if (!isSafeTimerDelayMs(timeoutMs)) {
     throw new RuntimeClientError(
       'invalid_argument',
@@ -111,7 +113,6 @@ export async function sendRequest<TResult>(
       }
     }
 
-    socket.setEncoding('utf8')
     socket.once('error', (error) => {
       finish({
         ok: false,
@@ -136,7 +137,11 @@ export async function sendRequest<TResult>(
         )
       })
     })
-    socket.on('data', (chunk: string) => {
+    const responseDecoder = new TextDecoder()
+    // scriptc: keep socket data in its typed binary form; setEncoding creates strings that checked conversion rejects.
+    socket.on('data', (bytes: Uint8Array | string) => {
+      const chunk =
+        typeof bytes === 'string' ? bytes : responseDecoder.decode(bytes, { stream: true })
       let cursor = 0
       while (cursor < chunk.length && !settled) {
         const newlineIndex = chunk.indexOf('\n', cursor)

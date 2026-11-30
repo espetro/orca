@@ -1,5 +1,7 @@
 import type { ChildProcess } from 'node:child_process'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
+// scriptc: keep island exports in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../../shared/scriptc/scriptc-dynamic-value'
 import { spawnProcess } from '@orca/process-host'
 import '../trust/toml/config-toml-trust'
 import { normalizeCodexHookTrustLookupKey as normalizeHookTrustKeyForLookup } from '../trust/identity/codex-trust-identity'
@@ -100,7 +102,7 @@ export async function runCodexHookTrustGrantSession(
     program,
     args,
     options
-  ) => spawnProcess({ program, args, ...options } as ProcessSpec)
+  ) => scriptcDynamicValue(spawnProcess)({ program, args, ...options } as ProcessSpec)
 ): Promise<CodexHookTrustGrantSessionResult> {
   return runCodexAppServerSession(
     { ...request.invocation, allowHost: false },

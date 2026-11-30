@@ -209,6 +209,11 @@ export function reconcileWslHostBridgePorts(userDataPath: string): string[] {
   return repaired
 }
 
+// scriptc: emitted JS otherwise re-proves the nullable input at the rest element.
+function runtimeValue<T>(value: T): T {
+  return value
+}
+
 /** Marks (or with null, clears) a Remove that could not prove the host's server stopped. */
 export function setWslHostPendingStop(
   userDataPath: string,
@@ -219,7 +224,7 @@ export function setWslHostPendingStop(
   if (!record) {
     throw new RuntimeEnvironmentStoreError('invalid_argument', 'This server is not a WSL host.')
   }
-  const { pendingStop: _previous, ...rest } = record
+  const { pendingStop: _previous, ...rest } = runtimeValue(record)
   writeWslHostDeployment(userDataPath, environmentId, pendingStop ? { ...rest, pendingStop } : rest)
 }
 

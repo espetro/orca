@@ -7,7 +7,7 @@ import { retryHeavyWorkers, spawnHeavyWorker } from '../../utility-worker-host/h
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../worker-threads/worker-thread-entry-path'
+} from '../../worker-threads/worker-thread-entry-path.ts'
 import { durableWriteTempPath } from '../../filesystem/durable-file-write'
 import type { ClaudeForkCheckpoint } from './claude-conversation-fork-boundary'
 import type { ClaudeConversationForkWork } from './claude-conversation-fork-worker-entry'

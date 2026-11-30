@@ -23,8 +23,9 @@ export function uncaughtExceptionLogDetails(error: unknown): Record<string, unkn
   return {
     name: error.name,
     message: error.message,
-    code: 'code' in error ? error.code : undefined,
-    syscall: 'syscall' in error ? error.syscall : undefined,
+    // scriptc: Error receivers do not support arbitrary `in` probes; missing properties read as undefined here either way.
+    code: Reflect.get(error, 'code'),
+    syscall: Reflect.get(error, 'syscall'),
     stack: error.stack
   }
 }

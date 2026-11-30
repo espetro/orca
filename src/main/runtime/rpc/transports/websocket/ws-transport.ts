@@ -85,19 +85,21 @@ export class WebSocketTransport implements RpcTransport {
     { socket: Socket; sourceClass: NetworkSourceClass | null }
   >()
 
-  constructor({
-    host,
-    port,
-    heartbeatIntervalMs,
-    heartbeatNow,
-    preAuthTimeoutMs,
-    staticRoot,
-    sourceGuard,
-    fallbackPort,
-    preferPinnedPort,
-    requirePinnedPort,
-    fallbackLadder
-  }: WebSocketTransportOptions) {
+  constructor(options: WebSocketTransportOptions) {
+    // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
+    const {
+      host,
+      port,
+      heartbeatIntervalMs,
+      heartbeatNow,
+      preAuthTimeoutMs,
+      staticRoot,
+      sourceGuard,
+      fallbackPort,
+      preferPinnedPort,
+      requirePinnedPort,
+      fallbackLadder
+    } = options
     this.host = host
     this.port = port
     this.heartbeat = new RemoteRuntimeServerHeartbeat(

@@ -7,7 +7,7 @@ import { ORCHESTRATION_WORKER_COMMAND_SPECS } from './orchestration-worker-specs
 
 const REPLY_FLAGS = ['id', 'body', 'body-file', 'run', 'from', 'on', 'retry-request']
 
-export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
+const ORCHESTRATION_COMMAND_SPECS_BEFORE_WORKERS: CommandSpec[] = [
   {
     path: ['orchestration', 'run-create'],
     summary: 'Create and bind a lightweight orchestration Run',
@@ -191,8 +191,10 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
       'Valid --status values: pending, ready, dispatched, completed, failed, blocked.',
       'To cancel a Task, stop or abandon its worker, then set --status failed --result cancelled; a later worker-start --retry-of reopens it.'
     ]
-  },
-  ...ORCHESTRATION_WORKER_COMMAND_SPECS,
+  }
+]
+
+const ORCHESTRATION_COMMAND_SPECS_AFTER_WORKERS_BEFORE_GATES: CommandSpec[] = [
   {
     path: ['orchestration', 'dispatch'],
     summary: 'Dispatch a task to a terminal',
@@ -283,14 +285,13 @@ export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = [
     notes: [
       'This command performs no effects and returns the exact `skills get orchestration --full` recovery action.'
     ]
-  },
-  ...ORCHESTRATION_GATE_COMMAND_SPECS,
-  {
-    path: ['orchestration', 'reset'],
-    destructive: true,
-    summary: 'Reset one explicit orchestration state scope',
-    usage:
-      'orca orchestration reset (--all | --tasks | --messages) [--retry-request <id>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'all', 'tasks', 'messages', 'retry-request']
   }
 ]
+
+export const ORCHESTRATION_COMMAND_SPECS: CommandSpec[] = combineCommandSpecParts([
+  ORCHESTRATION_COMMAND_SPECS_BEFORE_WORKERS,
+  ORCHESTRATION_WORKER_COMMAND_SPECS,
+  ORCHESTRATION_COMMAND_SPECS_AFTER_WORKERS_BEFORE_GATES,
+  ORCHESTRATION_GATE_COMMAND_SPECS,
+  ORCHESTRATION_RESET_COMMAND_SPECS
+])

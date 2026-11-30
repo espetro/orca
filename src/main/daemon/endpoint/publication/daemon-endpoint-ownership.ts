@@ -1,14 +1,18 @@
 // Only publishers replace canonical entries they prove dead; see AGENTS.md for ownership rules.
 import { randomBytes } from 'node:crypto'
-import { linkSync, lstatSync, renameSync, statSync, unlinkSync } from 'node:fs'
+import { linkSync, renameSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { endpointIsProvenDead, type SocketProbeOutcome } from './daemon-endpoint-probe'
+import {
+  lstatDaemonEndpointIdentity,
+  statDaemonEndpointIdentity
+} from './daemon-endpoint-stat-island'
 
 // Retried only when another publisher demonstrably took the name, so a small bound suffices.
 const PUBLISH_ATTEMPTS = 3
 
 /** Birth time is unreliable; identify directory entries by dev+ino. */
-export type DaemonSocketIdentity = { dev: bigint; ino: bigint }
+export type DaemonSocketIdentity = { dev: string; ino: string }
 
 /** Use a short private basename: released builds sweep .b names, and Unix socket paths are bounded. */
 export function getDaemonSocketBindPath(socketPath: string): string {
@@ -158,8 +162,7 @@ function confirmPublishedEndpoint(
 ): DaemonEndpointPublishOutcome {
   let published: DaemonSocketIdentity | null = null
   try {
-    const stats = statSync(canonicalPath, { bigint: true })
-    published = { dev: stats.dev, ino: stats.ino }
+    published = statDaemonEndpointIdentity(canonicalPath)
   } catch (error) {
     return isMissingFileError(error) ? { status: 'lost' } : { status: 'inconclusive' }
   }
@@ -174,8 +177,7 @@ function readDaemonEndpointEntryIdentity(socketPath: string): DaemonSocketIdenti
     return null
   }
   try {
-    const stats = lstatSync(socketPath, { bigint: true })
-    return { dev: stats.dev, ino: stats.ino }
+    return lstatDaemonEndpointIdentity(socketPath)
   } catch {
     return null
   }
@@ -183,15 +185,12 @@ function readDaemonEndpointEntryIdentity(socketPath: string): DaemonSocketIdenti
 
 /** Some FUSE filesystems support sockets and rename but reject hard links. */
 function isLinkUnsupportedError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null || !('code' in error)) {
-    return false
-  }
-  const code = (error as NodeJS.ErrnoException).code
+  const code = typeof error === 'object' && error !== null ? Reflect.get(error, 'code') : undefined
   return code === 'EPERM' || code === 'EOPNOTSUPP' || code === 'ENOTSUP' || code === 'ENOSYS'
 }
 
 function isFileExistsError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'EEXIST'
+  return typeof error === 'object' && error !== null && Reflect.get(error, 'code') === 'EEXIST'
 }
 
 export function readDaemonSocketIdentity(socketPath: string): DaemonSocketIdentity | null {
@@ -199,8 +198,7 @@ export function readDaemonSocketIdentity(socketPath: string): DaemonSocketIdenti
     return null
   }
   try {
-    const stats = statSync(socketPath, { bigint: true })
-    return { dev: stats.dev, ino: stats.ino }
+    return statDaemonEndpointIdentity(socketPath)
   } catch {
     return null
   }
@@ -217,9 +215,9 @@ export function readDaemonEndpointOwnershipState(
     return 'indeterminate'
   }
   try {
-    const stats = statSync(socketPath, { bigint: true })
+    const identity = statDaemonEndpointIdentity(socketPath)
     // Our open listener prevents inode reuse; a false loss would retire a healthy daemon.
-    return isSameInode({ dev: stats.dev, ino: stats.ino }, owned) ? 'owned' : 'lost'
+    return isSameInode(identity, owned) ? 'owned' : 'lost'
   } catch (error) {
     // Permission errors do not prove ownership loss.
     return isMissingFileError(error) ? 'lost' : 'indeterminate'
@@ -227,5 +225,5 @@ export function readDaemonEndpointOwnershipState(
 }
 
 function isMissingFileError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT'
+  return typeof error === 'object' && error !== null && Reflect.get(error, 'code') === 'ENOENT'
 }

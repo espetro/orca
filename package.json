@@ -231,7 +231,8 @@
     "check:main-blocking-helper-ratchet": "node config/scripts/static-analysis/ratchets/runtime-lifecycle/check-main-blocking-helper-ratchet.mjs",
     "check:recurring-timer-ratchet": "node config/scripts/static-analysis/ratchets/runtime-lifecycle/check-recurring-timer-ratchet.mjs",
     "check:compat-boundary-imports": "node config/scripts/static-analysis/process-boundaries/check-compat-boundary-imports.mjs",
-    "check:import-boundaries": "bun config/scripts/static-analysis/process-boundaries/check-import-boundaries.mjs"
+    "check:import-boundaries": "bun config/scripts/static-analysis/process-boundaries/check-import-boundaries.mjs",
+    "build:scriptc-native": "node .scriptc/build-native.mjs all"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.330",
@@ -471,6 +472,65 @@
       "react-doctor/js-combine-iterations": "off",
       "react-doctor/no-initialize-state": "off",
       "react-doctor/no-unstable-nested-components": "off"
+    }
+  },
+  "scriptc": {
+    "packages": {
+      "proper-lockfile": "node",
+      "node-pty": "node",
+      "electron": "unloaded",
+      "@xterm/headless": "node",
+      "@xterm/addon-serialize": "node",
+      "@xterm/addon-unicode11": "node"
+    },
+    "nodeIslands": {
+      "modules": [
+        "src/main/filesystem/asar-transparent-fs.ts",
+        "src/shared/concurrency/event-loop-yield.ts",
+        "src/main/worker-threads/worker-message-shape.ts",
+        "src/main/worker-threads/worker-thread-spawn.ts",
+        "src/main/worker-threads/worker-thread-entry-path.ts",
+        "src/shared/json-stream/json-raw-json-probe.ts",
+        "src/packages/process-host/dist/bounded-output-sink.mjs",
+        "src/packages/process-host/dist/cancel-process-acquisition.mjs",
+        "src/packages/process-host/dist/child-termination-reporter.mjs",
+        "src/packages/process-host/dist/close-process-registry.mjs",
+        "src/packages/process-host/dist/fork-process.mjs",
+        "src/packages/process-host/dist/isolated-detached-spawn.mjs",
+        "src/packages/process-host/dist/native-process-spawn.mjs",
+        "src/packages/process-host/dist/posix-group-termination.mjs",
+        "src/packages/process-host/dist/posix-lsof-probe.mjs",
+        "src/packages/process-host/dist/process-spec.mjs",
+        "src/packages/process-host/dist/process-tree-kill-gate.mjs",
+        "src/packages/process-host/dist/process-tree-termination.mjs",
+        "src/packages/process-host/dist/retryable-process-exit-proof.mjs",
+        "src/packages/process-host/dist/run-process-sync.mjs",
+        "src/packages/process-host/dist/run-process.mjs",
+        "src/packages/process-host/dist/spawn-observer.mjs",
+        "src/packages/process-host/dist/spawn-process.mjs",
+        "src/packages/process-host/dist/spawn-resolution.mjs",
+        "src/packages/process-host/dist/windows-cmd-shim-resolution.mjs",
+        "src/packages/process-host/dist/windows-command-line.mjs",
+        "src/packages/process-host/dist/windows-system-binary.mjs",
+        "src/packages/process-host/dist/windows-tree-kill.mjs",
+        "src/packages/process-host/dist/wsl-distro-allowlist.mjs",
+        "src/packages/process-host/dist/wsl-not-installed-latch.mjs",
+        "src/main/worker-threads/lazy-worker-thread-host.ts",
+        "src/main/orcad/diagnostics/inspector-url.ts",
+        "src/main/daemon/endpoint/publication/daemon-endpoint-stat-island.ts",
+        "src/main/daemon/pty-subprocess/node-pty-island-spawn.ts",
+        "src/main/daemon/pty-subprocess/process-system-version-island.ts",
+        "out*/**/concurrency/event-loop-yield.js",
+        "out*/**/worker-threads/worker-message-shape.js",
+        "out*/**/worker-threads/worker-thread-spawn.js",
+        "out*/**/worker-threads/worker-thread-entry-path.js",
+        "out*/**/json-stream/json-raw-json-probe.js",
+        "out*/**/worker-threads/lazy-worker-thread-host.js",
+        "out*/**/orcad/diagnostics/inspector-url.js",
+        "out*/**/daemon/endpoint/publication/daemon-endpoint-stat-island.js",
+        "out*/**/daemon/pty-subprocess/node-pty-island-spawn.js",
+        "out*/**/daemon/pty-subprocess/process-system-version-island.js"
+      ]
     }
   }
 }

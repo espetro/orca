@@ -1,4 +1,4 @@
-import { spawnWorkerThread } from '../../../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../../../worker-threads/worker-thread-spawn.ts'
 import { locateForeignSqliteReaderEntry } from '../../../../foreign-sqlite-readers/foreign-sqlite-reader-entry-path'
 import { OpenCodeSqliteWorkerClient } from './session-scanner-opencode-sqlite-worker-client'
 

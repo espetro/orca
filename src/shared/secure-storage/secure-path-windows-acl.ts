@@ -1,11 +1,11 @@
 import { writeFileSync } from 'node:fs'
-import { reportSecurePathHardening as report } from './secure-path-hardening-report'
-import { loadWindowsSecurity, type WindowsSecurity } from './windows-security-addon'
+import { reportSecurePathHardening as report } from './secure-path-hardening-report.ts'
+import { loadWindowsSecurity, type WindowsSecurity } from './windows-security-addon.ts'
 import {
   findPrivateDaclViolation,
   findSecureDaclViolation,
   hardenedDaclSddl
-} from './windows-secure-dacl'
+} from './windows-secure-dacl.ts'
 
 /** Restrict directories off-thread because propagation walks all descendants; report failures and resolve false for retry. */
 export function restrictWindowsDirectory(dirPath: string): Promise<boolean> {

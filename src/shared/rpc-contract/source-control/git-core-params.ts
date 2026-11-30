@@ -1,6 +1,8 @@
 import { isGitHistoryRefName } from '../../git/history/git-history-revisions'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+// scriptc: keep zod boundary values in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../scriptc/scriptc-dynamic-value'
 import { OptionalGitAdmissionTier } from './git-admission-tier-params'
 import { CONFLICT_RESOLUTIONS } from '../../source-control/listing/source-control-entry-actions'
 
@@ -102,7 +104,7 @@ export const GitCommitCompare = lazyZodSchema(() =>
     commitId: z
       .unknown()
       .transform((v) => (typeof v === 'string' ? v : ''))
-      .pipe(FullGitObjectId)
+      .pipe(scriptcDynamicValue(FullGitObjectId))
   })
 )
 

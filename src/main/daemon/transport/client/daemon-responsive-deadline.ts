@@ -1,4 +1,5 @@
 // Ticks short enough that a frozen stretch is credited at most this much.
+import { unrefTimer } from '../../../../shared/timers/unref-timer'
 const DEADLINE_TICK_MS = 250
 // A tick later than its delay by more than this ran after a freeze.
 const LATE_TICK_TOLERANCE_MS = 100
@@ -29,7 +30,7 @@ export function startResponsiveDeadline(
       onExpire()
     }, delayMs)
     if (options.unref) {
-      timer.unref()
+      unrefTimer(timer)
     }
   }
 

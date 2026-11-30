@@ -7,7 +7,7 @@ import {
   DEFAULT_HARDENING_CACHE_BOUNDS,
   SecurePathHardeningCache
 } from './secure-path-hardening-cache'
-import { loadWindowsSecurityAsync, type WindowsSecurity } from './windows-security-addon'
+import { loadWindowsSecurityAsync, type WindowsSecurity } from './windows-security-addon.ts'
 import {
   findPrivateDaclViolation,
   findSecureDaclViolation,

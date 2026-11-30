@@ -1,4 +1,6 @@
 import { spawnProcess } from '@orca/process-host'
+// scriptc: keep island exports in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../shared/scriptc/scriptc-dynamic-value'
 import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -103,7 +105,7 @@ async function runAgentLoginInTerminal(
     const consoleStdio = stdioForWindowsInteractiveChild(json)
     let child: ReturnType<typeof spawnProcess>
     try {
-      child = spawnProcess({
+      child = scriptcDynamicValue(spawnProcess)({
         program: resolvedCommand,
         args,
         // Reserve stdout for JSON; keep interactive login on the terminal via stderr.

@@ -1,5 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { runProcessSync } from '@orca/process-host'
+// scriptc: keep island exports in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../../../shared/scriptc/scriptc-dynamic-value'
 import {
   parseLinuxBootTimeSeconds,
   parseLinuxProcStartTicks
@@ -39,7 +41,7 @@ export function profileStateAccessMachineIdentity(): string | null {
           : null
     } else if (process.platform === 'darwin') {
       // kern.hostuuid does not exist on macOS (#29259).
-      const result = runProcessSync({
+      const result = scriptcDynamicValue(runProcessSync)({
         program: '/usr/sbin/ioreg',
         args: ['-rd1', '-c', 'IOPlatformExpertDevice'],
         timeoutMs: 1_000,
@@ -73,7 +75,7 @@ export function profileStateAccessBootIdentity(): string | null {
     if (process.platform === 'linux') {
       bootIdentity = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim() || null
     } else if (process.platform === 'darwin') {
-      const result = runProcessSync({
+      const result = scriptcDynamicValue(runProcessSync)({
         program: '/usr/sbin/sysctl',
         args: ['-n', 'kern.bootsessionuuid'],
         timeoutMs: 1_000,

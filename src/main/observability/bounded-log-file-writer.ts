@@ -2,6 +2,7 @@
 
 import { appendFileSync } from 'node:fs'
 import { open, rename, stat } from 'node:fs/promises'
+import { unrefTimer } from '../../shared/timers/unref-timer'
 
 const PRIVATE_FILE_MODE = 0o600
 export const DEFAULT_MAX_QUEUED_CHARS = 1024 * 1024
@@ -99,10 +100,12 @@ export function createBoundedLogFileWriter(
   }
 
   async function fileSize(): Promise<number> {
-    return stat(filePath).then(
-      (stats) => stats.size,
-      () => 0
-    )
+    // scriptc: dynamic promise chains are not lowered; await/catch is the same rejection path here.
+    try {
+      return (await stat(filePath)).size
+    } catch {
+      return 0
+    }
   }
 
   async function rotate(): Promise<void> {
@@ -118,11 +121,8 @@ export function createBoundedLogFileWriter(
   async function append(text: string): Promise<void> {
     const handle = await open(filePath, 'a', PRIVATE_FILE_MODE)
     try {
-      const data = Buffer.from(text, 'utf8')
-      let offset = 0
-      while (offset < data.length) {
-        offset += (await handle.write(data, offset)).bytesWritten
-      }
+      // scriptc: FileHandle.appendFile writes the complete payload; manual chunked Buffer writes expose an unsupported result shape.
+      await handle.appendFile(text, 'utf8')
     } finally {
       await handle.close()
     }
@@ -176,7 +176,7 @@ export function createBoundedLogFileWriter(
       return
     }
     timer = setTimeout(() => void startDrain(), batchWindowMs)
-    timer.unref?.()
+    unrefTimer(timer)
   }
 
   // Leaves the drain timer running: the next drain sizes this append and rotates if needed.

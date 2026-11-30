@@ -1,8 +1,8 @@
 // A blocked orcad event loop keeps its process and listener alive while it accepts nothing (#34410).
 // The check runs on a worker thread, which a blocked main thread cannot starve.
-import inspector from 'node:inspector'
 import type { Worker } from 'node:worker_threads'
-import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn.ts'
+import { activeInspectorUrl } from './inspector-url.ts'
 
 export const ORCAD_EVENT_LOOP_WATCHDOG_ENV = 'ORCA_ORCAD_EVENT_LOOP_WATCHDOG'
 const BEAT_INTERVAL_MS = 1_000
@@ -82,7 +82,7 @@ export function startOrcadEventLoopWatchdog(options: {
 }): OrcadEventLoopWatchdog | null {
   const env = options.env ?? process.env
   // Debugger pauses block the loop by design.
-  if (env[ORCAD_EVENT_LOOP_WATCHDOG_ENV] === '0' || inspector.url()) {
+  if (env[ORCAD_EVENT_LOOP_WATCHDOG_ENV] === '0' || activeInspectorUrl()) {
     return null
   }
   const beat = new SharedArrayBuffer(4)

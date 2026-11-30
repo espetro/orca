@@ -41,7 +41,11 @@ function waitForClose(closePromise: Promise<void>, timeoutMs: number): Promise<b
 
 function killDirectChild(child: ChildProcess, signal?: NodeJS.Signals): void {
   try {
-    child.kill(signal)
+    if (signal === undefined) {
+      child.kill()
+    } else {
+      child.kill(signal)
+    }
   } catch {
     // The child may close between the timeout and fallback signal.
   }
@@ -85,7 +89,10 @@ export async function terminateInteractiveLoginProcess(
   const closeFallbackMs = deps.closeFallbackMs ?? LOGIN_PROCESS_CLOSE_FALLBACK_MS
   try {
     if (platform === 'win32') {
-      if (child.pid && !childProcessHasExited(child)) {
+      if (
+        child.pid &&
+        !childProcessHasExited({ exitCode: child.exitCode, signalCode: child.signalCode })
+      ) {
         const killTree = deps.killWindowsTree ?? terminateWindowsLoginProcessTree
         await killTree(child.pid).catch(() => {})
         if (closed || (await waitForClose(closePromise, closeFallbackMs))) {
@@ -121,7 +128,9 @@ export async function withInteractiveLoginCleanup<T>(
   let cleanupFailureReported = false
   const cleanupOnce = (): Promise<void> =>
     (cleanupPromise ??= (async () => {
-      await session.terminationPromise
+      if (session.terminationPromise !== null) {
+        await session.terminationPromise
+      }
       await cleanup()
     })())
   const reportCleanupFailure = (error: unknown): void => {

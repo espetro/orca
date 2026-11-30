@@ -257,7 +257,7 @@ export function createOutOfProcessLauncher(
         }
         launched.child.once('exit', removeExitedPidRecord)
         if (childProcessHasExited(launched.child)) {
-          launched.child.off('exit', removeExitedPidRecord)
+          launched.child.removeListener('exit', removeExitedPidRecord)
           removeExitedPidRecord()
         }
         throw error

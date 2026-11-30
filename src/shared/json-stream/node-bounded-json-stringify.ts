@@ -1,3 +1,4 @@
+import { rawJsonText } from './json-raw-json-probe.ts'
 export class JsonStringifyByteLimitError extends Error {
   constructor(
     readonly observedBytes: number,
@@ -74,12 +75,9 @@ function primitiveJsonBytes(value: unknown): number | null {
 }
 
 function rawJsonBytes(value: unknown): number | null {
-  const isRawJSON = (JSON as { isRawJSON?: (candidate: unknown) => boolean }).isRawJSON
-  if (!isRawJSON?.(value)) {
-    return null
-  }
-  const rawJSON = (value as { rawJSON?: unknown }).rawJSON
-  return typeof rawJSON === 'string' ? Buffer.byteLength(rawJSON, 'utf8') : null
+  // scriptc: the host intrinsics live behind the island probe; scriptc's JSON type has no member access for them.
+  const rawJSON = rawJsonText(value)
+  return rawJSON === null ? null : Buffer.byteLength(rawJSON, 'utf8')
 }
 
 function normalizedJsonIndent(space: number | string | undefined): string {

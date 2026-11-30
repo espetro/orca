@@ -9,12 +9,12 @@ import {
   setSecurePathHardeningReporter,
   type SecurePathHardeningReport
 } from './secure-path-hardening-report'
-import { restrictWindowsPathSync } from './secure-path-windows-acl'
+import { restrictWindowsPathSync } from './secure-path-windows-acl.ts'
 import {
   loadWindowsSecurity,
   resetWindowsSecurityLoadForTests,
   type WindowsSecurity
-} from './windows-security-addon'
+} from './windows-security-addon.ts'
 import { CONTAINER_INHERIT_ACE, OBJECT_INHERIT_ACE } from './windows-secure-dacl'
 import { removeTreeSync } from '../file-write/windows-transient-lock-removal'
 

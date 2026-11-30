@@ -1,0 +1,13 @@
+{
+  "extends": "../config/tsconfig.node.json",
+  "include": ["../src/main/daemon/daemon-entry.ts", "../src/types/**/*.d.ts"],
+  "compilerOptions": {
+    "composite": false,
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "outDir": "../out-daemon-esm",
+    "rootDir": "..",
+    "types": ["node"],
+    "noCheck": true
+  }
+}

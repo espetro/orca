@@ -112,7 +112,8 @@ export async function withProviderBootstrapDeadline(start: () => Promise<void>):
   let timer: NodeJS.Timeout | undefined
   try {
     await Promise.race([
-      start(),
+      // scriptc: emitted JavaScript can type the callback result as dyn; Promise.resolve preserves the same promise assimilation.
+      Promise.resolve(start()),
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error('Provider ownership startup timed out')),

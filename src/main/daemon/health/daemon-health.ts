@@ -75,9 +75,9 @@ export function checkDaemonHealthWithCoverage(
       resolve(result)
     }
     const removeSocketListeners = (): void => {
-      sock?.off('error', onError)
-      sock?.off('connect', onConnect)
-      sock?.off('data', onData)
+      sock?.removeListener('error', onError)
+      sock?.removeListener('connect', onConnect)
+      sock?.removeListener('data', onData)
     }
     const onError = (): void => settle({ verdict: 'unreachable', coverage: fallbackCoverage })
     const onConnect = (): void => {
@@ -202,10 +202,10 @@ export function getMacDaemonSystemResolverHealth(
       resolve(result)
     }
     const removeSocketListeners = (): void => {
-      sock?.off('error', onError)
-      sock?.off('close', onError)
-      sock?.off('connect', onConnect)
-      sock?.off('data', onData)
+      sock?.removeListener('error', onError)
+      sock?.removeListener('close', onError)
+      sock?.removeListener('connect', onConnect)
+      sock?.removeListener('data', onData)
     }
     const onError = (): void => settle('unknown')
     const onConnect = (): void => {

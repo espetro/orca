@@ -10,8 +10,8 @@ import type { runEnvironmentStoreBatch } from './runtime-environment-store-batch
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../../main/worker-threads/worker-thread-entry-path'
-import { spawnWorkerThread } from '../../../main/worker-threads/worker-thread-spawn'
+} from '../../../main/worker-threads/worker-thread-entry-path.ts'
+import { spawnWorkerThread } from '../../../main/worker-threads/worker-thread-spawn.ts'
 import { isWslHostsServing } from '../wsl-hosts/wsl-host-internal-gate'
 import { reportSecurePathHardening } from '../../secure-storage/secure-path-hardening-report'
 import { warnUnreadableEnvironmentState } from './runtime-environment-store-records'
@@ -225,11 +225,14 @@ function dispatch(): void {
     if (current.worker) {
       current.worker.postMessage(request)
     } else {
-      const ready = runInline
-        ? Promise.resolve(runInline)
-        : import('./runtime-environment-store-batch.js').then(
-            (module) => (runInline = module.runEnvironmentStoreBatch)
-          )
+      // scriptc: narrow through a local so the function never reaches the boundary as a union with undefined.
+      const inline = runInline
+      const ready = inline
+        ? Promise.resolve(inline)
+        : import('./runtime-environment-store-batch.js').then((module) => {
+            runInline = module.runEnvironmentStoreBatch
+            return module.runEnvironmentStoreBatch
+          })
       void ready
         .then((run) => receive(current, structuredClone(run(request))))
         .catch((error) => fail(current, error instanceof Error ? error : new Error(String(error))))

@@ -24,19 +24,36 @@ export async function awaitDaemonValueWithinCallerDeadline<T>(
   deadlineMs: number
 ): Promise<{ completed: true; value: T } | { completed: false }> {
   void work.catch(() => {})
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    return await Promise.race([
-      work.then((value) => ({ completed: true as const, value })),
-      new Promise<{ completed: false }>((resolve) => {
-        timer = setTimeout(
-          () => resolve({ completed: false }),
-          Math.max(1, deadlineMs - Date.now())
-        )
-        timer.unref?.()
-      })
-    ])
-  } finally {
-    clearTimeout(timer)
-  }
+  // scriptc: a manual race keeps the same first-settlement semantics where generic Promise.race entries are not lowered.
+  return await new Promise<{ completed: true; value: T } | { completed: false }>(
+    (resolve, reject) => {
+      let settled = false
+      const timer = setTimeout(
+        () => {
+          if (!settled) {
+            settled = true
+            resolve({ completed: false })
+          }
+        },
+        Math.max(1, deadlineMs - Date.now())
+      )
+      timer.unref?.()
+      work.then(
+        (value) => {
+          if (!settled) {
+            settled = true
+            clearTimeout(timer)
+            resolve({ completed: true, value })
+          }
+        },
+        (error: unknown) => {
+          if (!settled) {
+            settled = true
+            clearTimeout(timer)
+            reject(error)
+          }
+        }
+      )
+    }
+  )
 }

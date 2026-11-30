@@ -1,6 +1,7 @@
 // Repair older umask-derived permissions once per tree; live writers tighten their own session files.
 
 import { existsSync, type Dirent } from 'node:fs'
+import { unrefTimer } from '../../../../shared/timers/unref-timer'
 import { chmod, readdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import {
@@ -109,6 +110,6 @@ export function scheduleTerminalHistoryPermissionRepair(basePath: string): Promi
     repairTerminalHistoryPermissions(key).then(settle, () => settle(false))
   }, REPAIR_START_DELAY_MS)
   // Permission repair must not keep the process alive.
-  timer.unref()
+  unrefTimer(timer)
   return promise
 }

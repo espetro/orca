@@ -8,7 +8,7 @@ import { WorkerThreadRequestQueue } from '../../worker-threads/worker-thread-req
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../worker-threads/worker-thread-entry-path'
+} from '../../worker-threads/worker-thread-entry-path.ts'
 import type {
   WorkspaceSpaceScanWorkerRequest,
   WorkspaceSpaceScanWorkerResponse

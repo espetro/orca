@@ -1,8 +1,8 @@
-import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn.ts'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../worker-threads/worker-thread-entry-path'
+} from '../../worker-threads/worker-thread-entry-path.ts'
 import { WorkerThreadRequestQueue } from '../../worker-threads/worker-thread-request-queue'
 import type {
   WorkerRequestTransport,

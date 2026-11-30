@@ -1,4 +1,6 @@
 import { runProcessSync } from '@orca/process-host'
+// scriptc: keep island exports in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../../../shared/scriptc/scriptc-dynamic-value'
 import type { RuntimeMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import type { RuntimeRpcFailure } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { SINGLE_INSTANCE_ALREADY_RUNNING_EXIT_CODE } from '../../../../shared/app-lifecycle/launch/single-instance-exit-code'
@@ -99,7 +101,7 @@ function writeRefusal(
 export function serveEnvironmentFingerprint(env: NodeJS.ProcessEnv = process.env): string {
   let manager = 'unknown'
   try {
-    const result = runProcessSync({
+    const result = scriptcDynamicValue(runProcessSync)({
       program: 'launchctl',
       args: ['managername'],
       timeoutMs: 2_000

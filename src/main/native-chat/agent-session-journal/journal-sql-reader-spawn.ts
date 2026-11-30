@@ -1,4 +1,4 @@
-import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn.ts'
 import type { HostedWorkerThread } from '../../utility-worker-host/utility-worker-host-protocol'
 
 export type JournalSqlReaderWorker = HostedWorkerThread

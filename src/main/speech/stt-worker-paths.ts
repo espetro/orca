@@ -7,7 +7,7 @@ import {
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../worker-threads/worker-thread-entry-path'
+} from '../worker-threads/worker-thread-entry-path.ts'
 
 /** Mobile maps voice_model_not_ready: to host-supported model setup, including hosts with no recognizer. */
 export const LOCAL_SPEECH_UNAVAILABLE_ERROR = 'voice_model_not_ready:unavailable'

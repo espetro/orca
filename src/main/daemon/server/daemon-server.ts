@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { createDaemonLifecycleClock } from './daemon-lifecycle-clock'
 import type { Socket } from 'node:net'
 import { setImmediate as waitForImmediate } from 'node:timers/promises'
 import { DaemonClientConnections } from './daemon-client-connections'
@@ -181,8 +182,7 @@ export class DaemonServer {
       onOwnershipLost: () => this.lifecycle.onEndpointOwnershipLost()
     })
     const lifecycleClock = options.initialAdoptionTestConfig?.clock ?? {
-      setTimeout: (callback: () => void, delayMs: number) => setTimeout(callback, delayMs).unref(),
-      clearTimeout: (handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+      ...createDaemonLifecycleClock(),
       now: () => Date.now()
     }
     this.lifecycle = new DaemonServerLifecycle({

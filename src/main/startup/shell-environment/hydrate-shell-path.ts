@@ -2,7 +2,8 @@ import type { ChildProcess } from 'node:child_process'
 import { delimiter, win32 as pathWin32 } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
 import { stripAnsiEscapeSequences } from '../../../shared/terminal/protocol/escape/ansi-escape-sequences'
-import type { ShellHydrationFailureReason } from '../../../shared/shell/launch/shell-path-hydration-types'
+import type { HydrationResult } from './shell-path-hydration-result'
+export type { HydrationResult } from './shell-path-hydration-result'
 import { resolveWindowsShellStartupFamily } from '../../../shared/shell/launch/windows-terminal-shell'
 import { SHELL_PATH_DELIMITER as DELIMITER, shellPathProbe } from './shell-path-probe'
 import { WindowsShellPathOwnership, createWindowsPathKey } from './windows-shell-path-ownership'
@@ -12,15 +13,6 @@ import { bindShellProbeLifetime } from './shell-probe-lifetime'
 
 // Loaded profiles measured 6-7s, exceeding 5s. Ten seconds extends Windows terminal/Git gating only for already-slow profiles; POSIX startup remains fire-and-forget.
 const SPAWN_TIMEOUT_MS = 10_000
-
-// Share the telemetry failure taxonomy so resolve sites and schema cannot drift.
-export type HydrationResult =
-  | { ok: true; segments: string[]; failureReason: 'none' }
-  | {
-      ok: false
-      segments: []
-      failureReason: Exclude<ShellHydrationFailureReason, 'none'>
-    }
 
 let cached: Promise<HydrationResult> | null = null
 let probeQueue = Promise.resolve()
@@ -158,14 +150,17 @@ function spawnShellAndReadPath(shell: string): Promise<HydrationResult> {
 
     let child: ChildProcess
     try {
-      child = spawnProcess({
-        program: shell,
-        args: probe.args,
-        // Preserve environment for rc setup while suppressing noisy shell stderr and ignoring stdin.
-        env: shellProbeEnv(),
-        stdio: ['ignore', 'pipe', 'ignore'],
-        detached: probe.detached
-      })
+      // scriptc: Reflect.apply keeps the island function dynamic in emitted JavaScript; spawnProcess already runs unbound.
+      child = Reflect.apply(spawnProcess, undefined, [
+        {
+          program: shell,
+          args: probe.args,
+          // Preserve environment for rc setup while suppressing noisy shell stderr and ignoring stdin.
+          env: shellProbeEnv(),
+          stdio: ['ignore', 'pipe', 'ignore'],
+          detached: probe.detached
+        }
+      ])
     } catch {
       // Synchronous spawn failure (for example Store pwsh EPERM) must reach fallback selection.
       resolve({ segments: [], ok: false, failureReason: 'spawn_error' })

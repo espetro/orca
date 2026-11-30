@@ -1,0 +1,12 @@
+{
+  "extends": "../../config/tsconfig.cli.json",
+  "include": ["index.mjs"],
+  "exclude": [],
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noImplicitReturns": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  }
+}

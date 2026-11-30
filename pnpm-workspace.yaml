@@ -115,6 +115,7 @@ overrides:
   '@radix-ui/react-dialog': 1.1.23
 
 patchedDependencies:
+  zod@4.6.7: config/patches/zod@4.6.7.patch
   '@radix-ui/react-collapsible@1.1.20': config/patches/@radix-ui__react-collapsible@1.1.20.patch
   '@xterm/addon-image@0.10.0-beta.335': config/patches/@xterm__addon-image@0.10.0-beta.335.patch
   node-pty@1.1.0: config/patches/node-pty@1.1.0.patch

@@ -5,7 +5,11 @@ import { assignHostProcessToKillOnCloseJob } from '../../windows/windows-pty-job
 import { spawnWithSystemConptyFallback } from '../../windows/bundled-conpty-fallback'
 
 const WARMUP_KILL_TIMEOUT_MS = 10_000
-const requireFromMain = createRequire(__filename)
+const requireFromMain = createRequire(
+  typeof module !== 'undefined' && typeof module.filename === 'string'
+    ? module.filename
+    : process.cwd()
+)
 
 const spawnWarmupPty: typeof pty.spawn = (file, args, options) => {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: node-pty's installed package implements the declared spawn contract.

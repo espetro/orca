@@ -3,7 +3,7 @@ import {
   loadWindowsSecurity,
   loadWindowsSecurityAsync,
   type WindowsSecurityAddon
-} from '../../shared/secure-storage/windows-security-addon'
+} from '../../shared/secure-storage/windows-security-addon.ts'
 import {
   decodeAntigravityWindowsToken,
   parseAntigravityWindowsSnapshot,

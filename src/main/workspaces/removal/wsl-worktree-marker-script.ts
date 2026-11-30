@@ -37,13 +37,10 @@ const VERIFY_MARKERLESS_BATCH_AND_RM = quotePosixShell(
 // Pin the sweep to a subshell cwd verified against orca_root_meta, re-verify before each rm batch, and exit the subshell before rmdir (#16463).
 export function buildWslMarkerLastScript(
   target: string,
-  {
-    expectedMarker,
-    forbidAnyMarker = false,
-    expectedRoot,
-    requireMarker = false
-  }: RemoveLocalWorktreeMarkerOptions
+  options: RemoveLocalWorktreeMarkerOptions
 ): string {
+  // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
+  const { expectedMarker, forbidAnyMarker = false, expectedRoot, requireMarker = false } = options
   const expectedClause = forbidAnyMarker
     ? ' || true'
     : expectedMarker !== undefined

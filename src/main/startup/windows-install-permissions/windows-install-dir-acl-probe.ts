@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { sanitizeCrashReportString } from '../../../shared/crash-reporting/crash-report-redaction'
 import type { CrashReportBreadcrumbData } from '../../../shared/crash-reporting/crash-reporting'
 import { recordDurableCrashBreadcrumb } from '../../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
-import { loadWindowsSecurity } from '../../../shared/secure-storage/windows-security-addon'
+import { loadWindowsSecurity } from '../../../shared/secure-storage/windows-security-addon.ts'
 import type { WindowsDacl } from '@orca/windows-security'
 import {
   ACCESS_ALLOWED_ACE_TYPE,

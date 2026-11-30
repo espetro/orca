@@ -101,7 +101,8 @@ export function classifyTerminalCreationFailure(
 
 export function readTerminalStartFailure(error: unknown): TerminalStartFailure | undefined {
   const seen = new Set<unknown>()
-  while (error instanceof Error && !seen.has(error)) {
+  // scriptc: native Error objects do not support this instanceof probe; the chain walk only needs object causality.
+  while (typeof error === 'object' && error !== null && !seen.has(error)) {
     seen.add(error)
     if ('terminalStartFailure' in error) {
       const detail = parseTerminalStartFailure(error.terminalStartFailure)
@@ -109,7 +110,7 @@ export function readTerminalStartFailure(error: unknown): TerminalStartFailure |
         return detail
       }
     }
-    error = error.cause
+    error = 'cause' in error ? error.cause : undefined
   }
   return undefined
 }

@@ -24,7 +24,7 @@ import {
   type JournalReaderRunningRequest
 } from '../native-chat/agent-session-journal/journal-sql-reader-requests'
 import { liveTextCapReachedCount } from '../native-chat/retention/subscriber-live-text-cap'
-import { observeWorkerThreads } from './worker-thread-spawn'
+import { observeWorkerThreads } from './worker-thread-spawn.ts'
 import {
   readWorkerHeap,
   WORKER_HEAP_BREADCRUMB_BYTES,

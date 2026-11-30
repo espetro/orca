@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { resolveMainBundleDir } from '../worker-threads/worker-thread-entry-path'
+import { resolveMainBundleDir } from '../worker-threads/worker-thread-entry-path.ts'
 
 // This module may land in out/main/chunks; renderer and preload outputs sit beside out/main.
 function desktopBundleOutDir(): string {

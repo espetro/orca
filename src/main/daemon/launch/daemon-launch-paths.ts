@@ -32,6 +32,15 @@ export function getDaemonEntryPath(): string {
   const basePath = appPath.includes('app.asar')
     ? appPath.replace('app.asar', 'app.asar.unpacked')
     : appPath
+  // scriptc: native packages carry the daemon as an executable sibling rather than a Node module.
+  const executableName = process.platform === 'win32' ? 'daemon-entry.exe' : 'daemon-entry'
+  const executableEntryPath = [
+    join(basePath, executableName),
+    join(basePath, 'out', 'main', executableName)
+  ].find(existsSync)
+  if (executableEntryPath) {
+    return executableEntryPath
+  }
   const directEntryPath = join(basePath, 'daemon-entry.js')
   return existsSync(directEntryPath)
     ? directEntryPath

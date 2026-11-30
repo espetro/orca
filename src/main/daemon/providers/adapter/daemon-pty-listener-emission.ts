@@ -8,8 +8,10 @@ export function emitPtyListeners<T>(listeners: readonly T[], emit: (listener: T)
 
 export function createPtyExitPayload(
   id: string,
-  { code, incarnationId, cause, replacedByRestart, hostLost }: Omit<DaemonPtyRouterExitEvent, 'id'>
+  event: Omit<DaemonPtyRouterExitEvent, 'id'>
 ): DaemonPtyRouterExitEvent {
+  // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
+  const { code, incarnationId, cause, replacedByRestart, hostLost } = event
   return {
     id,
     code,

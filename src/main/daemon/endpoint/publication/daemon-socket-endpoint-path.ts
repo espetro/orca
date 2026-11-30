@@ -40,7 +40,8 @@ export function ensureOwnedPrivateDir(dir: string, uid: number): void {
     }
   }
   const entry = lstatSync(dir)
-  if (!entry.isDirectory() || entry.uid !== uid || (entry.mode & 0o077) !== 0) {
+  // scriptc: Stats.isDirectory is not lowered; these are the same file-type bits Node tests.
+  if ((entry.mode & 0o170000) !== 0o040000 || entry.uid !== uid || (entry.mode & 0o077) !== 0) {
     throw new Error(`${dir} is not a private directory owned by this user`)
   }
 }

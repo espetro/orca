@@ -7,13 +7,13 @@ import {
   threadId,
   threadName
 } from 'node:worker_threads'
-import { appendWorkerLargeSend } from './worker-large-send-log'
+import { appendWorkerLargeSend } from './worker-large-send-log.ts'
 import {
   describeWorkerMessage,
   isLargeWorkerMessage,
   type WorkerMessageShape
-} from './worker-message-shape'
-import type { WorkerThreadRole } from './worker-thread-roles'
+} from './worker-message-shape.ts'
+import type { WorkerThreadRole } from './worker-thread-roles.ts'
 
 /**
  * Each worker writes what it last posted to its parent into shared memory before posting, so the

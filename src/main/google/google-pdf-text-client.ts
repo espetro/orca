@@ -1,12 +1,12 @@
 // A PDF's text, read by a worker thread so the host's main thread stays free.
 import { existsSync } from 'node:fs'
 import type { Worker } from 'node:worker_threads'
-import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn.ts'
 import { WorkerThreadRequestQueue } from '../worker-threads/worker-thread-request-queue'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../worker-threads/worker-thread-entry-path'
+} from '../worker-threads/worker-thread-entry-path.ts'
 import type { PdfTextWorkerRequest, PdfTextWorkerResponse } from './google-pdf-text-worker-protocol'
 
 const WORKER_FILENAME = 'google-pdf-text-worker-entry.js'

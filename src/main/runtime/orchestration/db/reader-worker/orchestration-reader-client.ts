@@ -1,11 +1,11 @@
 // Read-only orchestration queries on their own thread: a contended or slow database waits there, not on
 // the runtime's loop. Started on first use, released when idle. A database with no file (tests) reads
 // in place; a failed, timed-out or crashed read fails its caller and never moves onto the runtime's thread.
-import { spawnWorkerThread } from '../../../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../../../worker-threads/worker-thread-spawn.ts'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../../../worker-threads/worker-thread-entry-path'
+} from '../../../../worker-threads/worker-thread-entry-path.ts'
 import { WorkerThreadRequestQueue } from '../../../../worker-threads/worker-thread-request-queue'
 import type {
   WorkerRequestTransport,

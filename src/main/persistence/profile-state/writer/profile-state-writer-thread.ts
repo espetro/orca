@@ -1,5 +1,5 @@
 import type { Worker } from 'node:worker_threads'
-import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn.ts'
 
 /** Recovery must observe thread exit before replacing its owner. */
 export class ProfileStateWriterThread {

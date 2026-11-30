@@ -1,6 +1,6 @@
 import { Worker, type WorkerOptions } from 'node:worker_threads'
-import { ensureWorkerSendLedger, releaseWorkerSendLedgerSlot } from './worker-send-ledger'
-import type { WorkerThreadRole } from './worker-thread-roles'
+import { ensureWorkerSendLedger, releaseWorkerSendLedgerSlot } from './worker-send-ledger.ts'
+import type { WorkerThreadRole } from './worker-thread-roles.ts'
 
 /** V8's default CodeRange (512 MB on x64) costs every worker ~600 MB of address space, so a few
  * workers exhaust a `ulimit -v` host (#37538). Worker JIT code stays far below this. */
@@ -25,7 +25,8 @@ const UNCAPPED_MAIN_ROLES: ReadonlySet<WorkerThreadRole> = new Set([
 
 /** Only Electron's main process shares its cage with the app; utility and child processes own theirs. */
 function defaultHeapLimit(role: WorkerThreadRole): { maxOldGenerationSizeMb?: number } {
-  return process.type === 'browser' && !UNCAPPED_MAIN_ROLES.has(role)
+  // scriptc: Node's Process type has no Electron `type`; Reflect.get preserves the same ordinary property read.
+  return Reflect.get(process, 'type') === 'browser' && !UNCAPPED_MAIN_ROLES.has(role)
     ? { maxOldGenerationSizeMb: MAIN_WORKER_HEAP_LIMIT_MB }
     : {}
 }

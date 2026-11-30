@@ -1,4 +1,4 @@
-import { WINDOWS_FILE_ALL_ACCESS } from './windows-security-addon'
+import { WINDOWS_FILE_ALL_ACCESS } from './windows-security-addon.ts'
 import type { WindowsDacl } from '@orca/windows-security'
 
 /** SYSTEM and the local Administrators group: they can take ownership regardless, so denying them buys nothing. */

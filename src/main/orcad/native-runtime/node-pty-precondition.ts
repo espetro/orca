@@ -1,5 +1,6 @@
 // Probe node-pty in a child before any require: native loader aborts cannot be caught in-process.
 import { existsSync, accessSync, constants } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { runProcessSync } from '@orca/process-host'
@@ -152,8 +153,11 @@ export function buildNodePtyLoadProbeScript(nodePtyDir: string): string {
 
 function resolveNodePtyDir(): string | null {
   try {
+    // scriptc: ESM emission has no require; resolve packages from the executable entry there.
+    const moduleRequire =
+      typeof require !== 'undefined' ? require : createRequire(process.argv[1] ?? process.cwd())
     // Resolve without loading; native execution belongs only in the child.
-    return dirname(require.resolve('node-pty/package.json'))
+    return dirname(moduleRequire.resolve('node-pty/package.json'))
   } catch {
     return null
   }
@@ -209,7 +213,8 @@ export function checkNodePtyPrecondition(
   let result: ProcessResult
   try {
     result = runProcessSync({
-      program: process.execPath,
+      // scriptc: the native executable is not a Node interpreter; an explicit runtime keeps the probe semantic identical.
+      program: process.env.ORCA_NODE_RUNTIME ?? process.execPath,
       args: ['-e', buildNodePtyLoadProbeScript(nodePtyDir)],
       timeoutMs: PROBE_TIMEOUT_MS
     })

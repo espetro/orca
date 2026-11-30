@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn'
+import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn.ts'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../../worker-threads/worker-thread-entry-path'
+} from '../../../worker-threads/worker-thread-entry-path.ts'
 import type { ClaudeProfileDescriptor } from '../claude-profile-paths'
 import type { ClaudeProfileSetupReport } from './claude-profile-setup'
 

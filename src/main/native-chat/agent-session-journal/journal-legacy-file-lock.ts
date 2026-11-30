@@ -8,7 +8,7 @@ import { spawnProcess } from '@orca/process-host'
 import { createRequire } from 'node:module'
 import { access, constants } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { currentWorkerEntryLayout } from '../../worker-threads/worker-thread-entry-path'
+import { currentWorkerEntryLayout } from '../../worker-threads/worker-thread-entry-path.ts'
 
 export async function journalLegacyFileLockPath(): Promise<string> {
   const name = process.platform === 'win32' ? 'journal-file-lock.exe' : 'journal-file-lock'
@@ -16,7 +16,11 @@ export async function journalLegacyFileLockPath(): Promise<string> {
   if (layout.isPackaged && layout.resourcesPath) {
     return join(layout.resourcesPath, 'bin', name)
   }
-  const require = createRequire(__filename)
+  const require = createRequire(
+    typeof module !== 'undefined' && typeof module.filename === 'string'
+      ? module.filename
+      : process.cwd()
+  )
   const staged = join(dirname(require.resolve('node-pty/package.json')), 'build', 'Release', name)
   try {
     await access(staged)

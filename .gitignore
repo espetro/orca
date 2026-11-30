@@ -165,3 +165,9 @@ ci-shards/
 /.build/windows-native-benchmark/
 
 .local/static-analysis-research/
+
+# scriptc TypeScript emission and native packaging output
+/out-esm/
+/out-daemon-esm/
+/out-orcad-esm/
+/out-orcad-thin-esm/
