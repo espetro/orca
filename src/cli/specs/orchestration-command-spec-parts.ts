@@ -1,4 +1,4 @@
-import type { CommandSpec } from './types'
+import type { CommandSpec } from '../discovery/command-spec'
 
 // scriptc: elementwise concatenation keeps the emitted JS dynamic instead of converting object shapes.
 export function combineCommandSpecParts(parts: readonly (readonly CommandSpec[])[]): CommandSpec[] {

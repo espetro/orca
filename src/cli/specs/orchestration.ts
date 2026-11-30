@@ -4,6 +4,8 @@ import type { CommandSpec } from '../discovery/command-spec'
 import { AGENT_STATUS_RULE } from '../../shared/orchestration/mailbox/agent-status-rule'
 import { ORCHESTRATION_GATE_COMMAND_SPECS } from './orchestration-gate-specs'
 import { ORCHESTRATION_WORKER_COMMAND_SPECS } from './orchestration-worker-specs'
+import { combineCommandSpecParts } from './orchestration-command-spec-parts'
+import { ORCHESTRATION_RESET_COMMAND_SPECS } from './orchestration-reset-spec'
 
 const REPLY_FLAGS = ['id', 'body', 'body-file', 'run', 'from', 'on', 'retry-request']
 
