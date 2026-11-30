@@ -1,0 +1,56 @@
+diff --git a/lib/client.js b/lib/client.js
+index 2b13c1de74ce2742e521eb2ef71803b1da579439..c1e07b1b01657fc493c5a475060c668f0eb08e21 100644
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -48,6 +48,8 @@ function coerceNumberOrDefault(value, defaultValue) {
+ }
+ 
+ class Client extends EventEmitter {
++  static Query = Query
++
+   constructor(config) {
+     super()
+ 
+@@ -840,7 +842,4 @@ class Client extends EventEmitter {
+   }
+ }
+ 
+-// expose a Query constructor
+-Client.Query = Query
+-
+ module.exports = Client
+diff --git a/lib/defaults.js b/lib/defaults.js
+index 427243f50a20c98f6699c94dc0559ff5c01fa276..131045aa99114dd9125444f15e1bfa832b37fa78 100644
+--- a/lib/defaults.js
++++ b/lib/defaults.js
+@@ -1,11 +1,13 @@
+ 'use strict'
+ 
+-let user
+-try {
+-  user = process.platform === 'win32' ? process.env.USERNAME : process.env.USER
+-} catch {
+-  // ignore, e.g., Deno without --allow-env
+-}
++const user = (() => {
++  try {
++    return process.platform === 'win32' ? process.env.USERNAME : process.env.USER
++  } catch {
++    // ignore, e.g., Deno without --allow-env
++    return undefined
++  }
++})()
+ 
+ module.exports = {
+   // database host. defaults to localhost
+@@ -88,7 +90,8 @@ const parseBigInteger = pgTypes.getTypeParser(20, 'text')
+ const parseBigIntegerArray = pgTypes.getTypeParser(1016, 'text')
+ 
+ // parse int8 so you can get your count values as actual numbers
+-module.exports.__defineSetter__('parseInt8', function (val) {
++module.exports._setInt8Parsers = function (val) {
+   pgTypes.setTypeParser(20, 'text', val ? pgTypes.getTypeParser(23, 'text') : parseBigInteger)
+   pgTypes.setTypeParser(1016, 'text', val ? pgTypes.getTypeParser(1007, 'text') : parseBigIntegerArray)
+-})
++}
++module.exports.parseInt8 = false

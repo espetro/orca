@@ -1,0 +1,14 @@
+diff --git a/v4/core/util.js b/v4/core/util.js
+index b53c7a0ae51b9ad0e49f7262f282b01c67671681..1f6afc9b287e4fe2fdd758645757ddca4a4c3a8a 100644
+--- a/v4/core/util.js
++++ b/v4/core/util.js
+@@ -868,6 +868,8 @@ export const CONSTANT_CATCH = "~constantCatch";
+ /** Wraps a constant catch value in a thunk tagged with {@link CONSTANT_CATCH}. */
+ export function constantCatch(value) {
+     const fn = () => value;
+-    fn[CONSTANT_CATCH] = true;
++    // The literal rather than the binding: scriptc resolves a same-module reference in a cycle
++    // from its type, not its storage (SC1016).
++    fn["~constantCatch"] = true;
+     return fn;
+ }

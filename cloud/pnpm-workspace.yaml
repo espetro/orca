@@ -19,4 +19,8 @@ auditConfig:
     - GHSA-fc5q-39xc-vjpf
 
 patchedDependencies:
+  hono@4.13.17: patches/hono@4.13.17.patch
+  pg-types@2.2.0: patches/pg-types@2.2.0.patch
+  pg@8.23.1: patches/pg@8.23.1.patch
   picomatch@4.0.7: patches/picomatch@4.0.7.patch
+  zod@4.6.7: patches/zod@4.6.7.patch

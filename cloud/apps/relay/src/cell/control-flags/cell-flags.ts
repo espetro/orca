@@ -71,29 +71,53 @@ export type SupportedCellFlag =
 // Parsed, never offered: ticketCheck=enforce has no step that turns it on yet.
 const UNOFFERED_FLAG_VALUES: Record<string, string[]> = { ticketCheck: ['enforce'] }
 
+// The schema classes are read through their shape instead of `instanceof`: a native build keeps
+// zod's class identity across the module boundary, and a kind check needs none of it.
+type FlagSchemaView = z.core.$ZodType & {
+  removeDefault?: () => z.core.$ZodType
+  unwrap?: () => z.core.$ZodType
+  options?: readonly string[]
+  minValue?: number | null
+  maxValue?: number | null
+  isInt?: boolean
+}
+
+function flagSchemaKind(value: z.core.$ZodType): string {
+  return value._zod.def.type
+}
+
+function unwrapFlagSchema(value: FlagSchemaView): FlagSchemaView {
+  const unwrap = flagSchemaKind(value) === 'default' ? value.removeDefault : value.unwrap
+  return unwrap === undefined ? value : (unwrap.call(value) as FlagSchemaView)
+}
+
 // Derive supported flags from schema so tooling refuses values the cell would drop or invalidate before writing.
 export function supportedCellFlags(): Record<string, SupportedCellFlag> {
   const supported: Record<string, SupportedCellFlag> = {}
   for (const [key, field] of Object.entries(CellFlagsSchema.shape)) {
-    let inner: z.core.$ZodType = field
-    while (inner instanceof z.ZodDefault || inner instanceof z.ZodOptional) {
-      inner = inner instanceof z.ZodDefault ? inner.removeDefault() : inner.unwrap()
+    let inner: FlagSchemaView = field
+    while (flagSchemaKind(inner) === 'default' || flagSchemaKind(inner) === 'optional') {
+      inner = unwrapFlagSchema(inner)
     }
-    if (inner instanceof z.ZodBoolean) supported[key] = { type: 'boolean' }
-    else if (inner instanceof z.ZodEnum) {
+    const kind = flagSchemaKind(inner)
+    if (kind === 'boolean') supported[key] = { type: 'boolean' }
+    else if (kind === 'enum') {
       const unoffered = UNOFFERED_FLAG_VALUES[key] ?? []
+      const options = inner.options ?? []
       supported[key] = {
         type: 'enum',
-        values: inner.options.filter(
+        values: options.filter(
           (value): value is string => typeof value === 'string' && !unoffered.includes(value)
         )
       }
     }
-    else if (inner instanceof z.ZodNumber) {
+    else if (kind === 'number') {
+      const min = inner.minValue ?? null
+      const max = inner.maxValue ?? null
       supported[key] = {
         type: 'number',
-        ...(inner.minValue === null ? {} : { min: inner.minValue }),
-        ...(inner.maxValue === null ? {} : { max: inner.maxValue }),
+        ...(min === null ? {} : { min }),
+        ...(max === null ? {} : { max }),
         ...(inner.isInt ? { integer: true } : {})
       }
     }

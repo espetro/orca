@@ -163,7 +163,11 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
+  hono@4.13.17: 92eb42ec718071c809cf88caac556cd05c5c4d4847c0ab654efce1a26a2419bf
+  pg-types@2.2.0: e4568d7b7752723d308433c69a443db5f33ed916d88fe4c6eff6e350fc191727
+  pg@8.23.1: 0b09110e33dceff462fc37088a0260ad97481283a2ff9c600bd071c645184893
   picomatch@4.0.7: 7c143f96c9f5a7cdcd18331c90fbedd016aef8b782982a2a6a015fa4087bf28c
+  zod@4.6.7: cf1ecbf46dfe3a0640fb7a203e7a73263c870dbee0e9616bed5e4716b156ac47
 
 importers:
 
@@ -192,7 +196,7 @@ importers:
         version: 6.2.16
       zod:
         specifier: ^4.6.7
-        version: 4.6.7
+        version: 4.6.7(patch_hash=cf1ecbf46dfe3a0640fb7a203e7a73263c870dbee0e9616bed5e4716b156ac47)
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261103.1
@@ -223,7 +227,7 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: ^2.1.6
-        version: 2.1.6(hono@4.13.17)
+        version: 2.1.6(hono@4.13.17(patch_hash=92eb42ec718071c809cf88caac556cd05c5c4d4847c0ab654efce1a26a2419bf))
       '@orca-cloud/cloud-database':
         specifier: workspace:*
         version: link:../../packages/cloud-database
@@ -235,13 +239,13 @@ importers:
         version: 11.3.1(supports-color@10.2.2)
       hono:
         specifier: ^4.13.17
-        version: 4.13.17
+        version: 4.13.17(patch_hash=92eb42ec718071c809cf88caac556cd05c5c4d4847c0ab654efce1a26a2419bf)
       tweetnacl:
         specifier: ^1.0.3
         version: 1.0.3
       zod:
         specifier: ^4.6.7
-        version: 4.6.7
+        version: 4.6.7(patch_hash=cf1ecbf46dfe3a0640fb7a203e7a73263c870dbee0e9616bed5e4716b156ac47)
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -251,7 +255,7 @@ importers:
         version: 8.23.1
       pg:
         specifier: ^8.23.1
-        version: 8.23.1
+        version: 8.23.1(patch_hash=0b09110e33dceff462fc37088a0260ad97481283a2ff9c600bd071c645184893)
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -266,7 +270,7 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: ^2.1.6
-        version: 2.1.6(hono@4.13.17)
+        version: 2.1.6(hono@4.13.17(patch_hash=92eb42ec718071c809cf88caac556cd05c5c4d4847c0ab654efce1a26a2419bf))
       '@orca-cloud/postgres-schema':
         specifier: workspace:*
         version: link:../../packages/postgres-schema
@@ -275,13 +279,13 @@ importers:
         version: link:../../packages/relay-contract
       hono:
         specifier: ^4.13.17
-        version: 4.13.17
+        version: 4.13.17(patch_hash=92eb42ec718071c809cf88caac556cd05c5c4d4847c0ab654efce1a26a2419bf)
       jose:
         specifier: ^6.2.16
         version: 6.2.16
       pg:
         specifier: ^8.23.1
-        version: 8.23.1
+        version: 8.23.1(patch_hash=0b09110e33dceff462fc37088a0260ad97481283a2ff9c600bd071c645184893)
       tweetnacl:
         specifier: ^1.0.3
         version: 1.0.3
@@ -290,7 +294,7 @@ importers:
         version: 8.22.2
       zod:
         specifier: ^4.6.7
-        version: 4.6.7
+        version: 4.6.7(patch_hash=cf1ecbf46dfe3a0640fb7a203e7a73263c870dbee0e9616bed5e4716b156ac47)
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -321,13 +325,13 @@ importers:
         version: 6.2.16
       pg:
         specifier: ^8.23.1
-        version: 8.23.1
+        version: 8.23.1(patch_hash=0b09110e33dceff462fc37088a0260ad97481283a2ff9c600bd071c645184893)
       tweetnacl:
         specifier: ^1.0.3
         version: 1.0.3
       zod:
         specifier: ^4.6.7
-        version: 4.6.7
+        version: 4.6.7(patch_hash=cf1ecbf46dfe3a0640fb7a203e7a73263c870dbee0e9616bed5e4716b156ac47)
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261103.1
@@ -361,13 +365,13 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: ^2.1.6
-        version: 2.1.6(hono@4.13.17)
+        version: 2.1.6(hono@4.13.17(patch_hash=92eb42ec718071c809cf88caac556cd05c5c4d4847c0ab654efce1a26a2419bf))
       hono:
         specifier: ^4.13.17
-        version: 4.13.17
+        version: 4.13.17(patch_hash=92eb42ec718071c809cf88caac556cd05c5c4d4847c0ab654efce1a26a2419bf)
       zod:
         specifier: ^4.6.7
-        version: 4.6.7
+        version: 4.6.7(patch_hash=cf1ecbf46dfe3a0640fb7a203e7a73263c870dbee0e9616bed5e4716b156ac47)
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -414,7 +418,7 @@ importers:
         version: link:../postgres-schema
       pg:
         specifier: ^8.23.1
-        version: 8.23.1
+        version: 8.23.1(patch_hash=0b09110e33dceff462fc37088a0260ad97481283a2ff9c600bd071c645184893)
       pg-connection-string:
         specifier: 2.14.1
         version: 2.14.1
@@ -439,7 +443,7 @@ importers:
         version: link:../push-contract
       zod:
         specifier: ^4.6.7
-        version: 4.6.7
+        version: 4.6.7(patch_hash=cf1ecbf46dfe3a0640fb7a203e7a73263c870dbee0e9616bed5e4716b156ac47)
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -467,7 +471,7 @@ importers:
     dependencies:
       zod:
         specifier: ^4.6.7
-        version: 4.6.7
+        version: 4.6.7(patch_hash=cf1ecbf46dfe3a0640fb7a203e7a73263c870dbee0e9616bed5e4716b156ac47)
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -483,7 +487,7 @@ importers:
     dependencies:
       zod:
         specifier: ^4.6.7
-        version: 4.6.7
+        version: 4.6.7(patch_hash=cf1ecbf46dfe3a0640fb7a203e7a73263c870dbee0e9616bed5e4716b156ac47)
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -1842,9 +1846,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/node-server@2.1.6(hono@4.13.17)':
+  '@hono/node-server@2.1.6(hono@4.13.17(patch_hash=92eb42ec718071c809cf88caac556cd05c5c4d4847c0ab654efce1a26a2419bf))':
     dependencies:
-      hono: 4.13.17
+      hono: 4.13.17(patch_hash=92eb42ec718071c809cf88caac556cd05c5c4d4847c0ab654efce1a26a2419bf)
 
   '@img/colour@1.1.0': {}
 
@@ -2069,7 +2073,7 @@ snapshots:
     dependencies:
       '@types/node': 24.19.2
       pg-protocol: 1.15.0
-      pg-types: 2.2.0
+      pg-types: 2.2.0(patch_hash=e4568d7b7752723d308433c69a443db5f33ed916d88fe4c6eff6e350fc191727)
 
   '@types/ws@8.18.2':
     dependencies:
@@ -2262,7 +2266,7 @@ snapshots:
 
   google-logging-utils@2.1.0: {}
 
-  hono@4.13.17: {}
+  hono@4.13.17(patch_hash=92eb42ec718071c809cf88caac556cd05c5c4d4847c0ab654efce1a26a2419bf): {}
 
   https-proxy-agent@7.0.6(supports-color@10.2.2):
     dependencies:
@@ -2381,15 +2385,15 @@ snapshots:
 
   pg-int8@1.0.1: {}
 
-  pg-pool@3.14.0(pg@8.23.1):
+  pg-pool@3.14.0(pg@8.23.1(patch_hash=0b09110e33dceff462fc37088a0260ad97481283a2ff9c600bd071c645184893)):
     dependencies:
-      pg: 8.23.1
+      pg: 8.23.1(patch_hash=0b09110e33dceff462fc37088a0260ad97481283a2ff9c600bd071c645184893)
 
   pg-protocol@1.15.0: {}
 
   pg-protocol@1.16.1: {}
 
-  pg-types@2.2.0:
+  pg-types@2.2.0(patch_hash=e4568d7b7752723d308433c69a443db5f33ed916d88fe4c6eff6e350fc191727):
     dependencies:
       pg-int8: 1.0.1
       postgres-array: 2.0.0
@@ -2397,12 +2401,12 @@ snapshots:
       postgres-date: 1.0.7
       postgres-interval: 1.2.0
 
-  pg@8.23.1:
+  pg@8.23.1(patch_hash=0b09110e33dceff462fc37088a0260ad97481283a2ff9c600bd071c645184893):
     dependencies:
       pg-connection-string: 2.14.1
-      pg-pool: 3.14.0(pg@8.23.1)
+      pg-pool: 3.14.0(pg@8.23.1(patch_hash=0b09110e33dceff462fc37088a0260ad97481283a2ff9c600bd071c645184893))
       pg-protocol: 1.16.1
-      pg-types: 2.2.0
+      pg-types: 2.2.0(patch_hash=e4568d7b7752723d308433c69a443db5f33ed916d88fe4c6eff6e350fc191727)
       pgpass: 1.0.5
     optionalDependencies:
       pg-cloudflare: 1.4.1
@@ -2635,4 +2639,4 @@ snapshots:
       cookie: 1.1.1
       youch-core: 0.3.3
 
-  zod@4.6.7: {}
+  zod@4.6.7(patch_hash=cf1ecbf46dfe3a0640fb7a203e7a73263c870dbee0e9616bed5e4716b156ac47): {}

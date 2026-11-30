@@ -1,0 +1,15 @@
+diff --git a/lib/textParsers.js b/lib/textParsers.js
+index b1218bfe26499c98c3a62d9f8e8c041c3106fc7d..8f219a526b577cf4278bcbab97d31e6ce85fea59 100644
+--- a/lib/textParsers.js
++++ b/lib/textParsers.js
+@@ -199,8 +199,8 @@ var init = function(register) {
+   register(1186, parseInterval);
+   register(1187, parseIntervalArray);
+   register(17, parseByteA);
+-  register(114, JSON.parse.bind(JSON)); // json
+-  register(3802, JSON.parse.bind(JSON)); // jsonb
++  register(114, function (value) { return JSON.parse(value) }); // json
++  register(3802, function (value) { return JSON.parse(value) }); // jsonb
+   register(199, parseJsonArray); // json[]
+   register(3807, parseJsonArray); // jsonb[]
+   register(3907, parseStringArray); // numrange[]

@@ -108,6 +108,11 @@ type AdmissionRejectionLogEntry = {
   retryAfterSeconds?: number
 }
 
+// Charges the sticky slot's SQL to its request; any other lane runs work as is.
+function identityMeasure<T>(work: () => Promise<T>): Promise<T> {
+  return work()
+}
+
 export function createRelayApp(
   config: RelayConfig,
   operations: {
@@ -593,8 +598,7 @@ export function createRelayApp(
     }
     let admission: { release(): void } | null = null
     let lane: AssignmentAdmissionLane = 'placement'
-    // Charges the sticky slot's SQL to its request; any other lane runs work as is.
-    let measureHeld = <T>(work: () => Promise<T>): Promise<T> => work()
+    let stickyMeasure: typeof identityMeasure | undefined
     if (body.data.reconnect) {
       let rejection: AssignmentAdmissionRejection | undefined
       const queuedAt = performance.now()
@@ -662,13 +666,14 @@ export function createRelayApp(
       } else if (verified) {
         lane = 'sticky'
         admission = fastLane
-        measureHeld = fastLane.measure
+        stickyMeasure = fastLane.measure
         operations.recordAssignmentAdmission?.('sticky')
       } else {
         // An unverified hint joins the placement lane with today's semantics.
         fastLane.release()
       }
     }
+    const measureHeld = stickyMeasure ?? identityMeasure
     if (!admission) {
       let rejection: AssignmentAdmissionRejection | undefined
       admission = await publicAssignmentAdmission.acquire(claims.relayHostId, (reason) => {
@@ -838,7 +843,8 @@ export function createRelayApp(
       // This also migrates credentials created by the staging-only combined service.
       const resolvedAssignment = await operations.assignments.resolve(identity)
       compareShadowSeats('resolve', identity, resolvedAssignment)
-      const assignment = resolvedAssignment ?? (await operations.assignments.assign(identity))
+      let assignment = resolvedAssignment
+      if (!assignment) assignment = await operations.assignments.assign(identity)
       return context.json({
         v: 1,
         cellUrl: assignment.cellUrl,

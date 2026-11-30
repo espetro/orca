@@ -682,8 +682,9 @@ export class RelayAssignmentStore {
       return answer()
     }
     if (!this.reserveModeInFlight) {
+      // The guard above keeps one read in flight, so this clear cannot race a newer one.
       const read: Promise<void> = this.readReserveModes(database).finally(() => {
-        if (this.reserveModeInFlight === read) this.reserveModeInFlight = null
+        this.reserveModeInFlight = null
       })
       this.reserveModeInFlight = read
     }
@@ -1031,7 +1032,9 @@ export class RelayAssignmentStore {
       if (!(error instanceof AssignmentRegionFull)) throw error
       isolatedFrom ??= error.isolatedSource
     }
-    return (await bookReserve(regionReserve)) ?? (await placeOrSpill(true))
+    const reserved = await bookReserve(regionReserve)
+    if (reserved) return reserved
+    return await placeOrSpill(true)
   }
 
   private async assignStickyWithLockRetry(
