@@ -15,7 +15,7 @@ const config = loadRelayConfig({
   ORCA_RELAY_AUTH_ISSUER: 'https://auth.example.test',
   ORCA_RELAY_AUTH_AUDIENCE: 'orca-relay',
   ORCA_RELAY_JWKS_URL: 'https://auth.example.test/jwks',
-  ORCA_RELAY_ASSIGNMENT_SIGNING_KEY: 'assignment-key-with-at-least-32-bytes',
+  ORCA_RELAY_ASSIGNMENT_SIGNING_KEY: 'test-assignment-key-with-at-least-32-bytes',
   ORCA_RELAY_ROLE: 'director',
   ORCA_RELAY_CELL_ID: 'director',
   ORCA_RELAY_REGION: 'us-central1',
