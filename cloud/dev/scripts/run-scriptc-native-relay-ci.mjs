@@ -74,7 +74,8 @@ async function waitForServer(label, baseUrl, server, timeoutMs = 20000) {
     } catch {
       // The listener is not bound yet.
     }
-    await new Promise((resolveWait) => setTimeout(resolveWait, 150))
+    // A tight poll keeps the startup number usable; 150 ms of slack read as a slow server.
+    await new Promise((resolveWait) => setTimeout(resolveWait, 5))
   }
   throw new Error(`${label} did not become ready within ${timeoutMs}ms`)
 }
@@ -150,18 +151,49 @@ try {
   }
 
   const tsxCli = resolve(root, 'node_modules/tsx/dist/cli.mjs')
+  // Startup is measured one runtime at a time: two compilers booting together would
+  // charge each other for the other's cold start. Each runtime is measured best-of-N
+  // after one warmup, because a single cold run measures the file cache more than
+  // the runtime.
+  const measureStartup = async (label, command, args, env, baseUrl) => {
+    const warmup = startServer(`${label}-warmup`, command, args, env)
+    await waitForServer(`${label}-warmup`, baseUrl, warmup)
+    await stopServer(warmup)
+    const samples = []
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const server = startServer(`${label}-${attempt}`, command, args, env)
+      samples.push(await waitForServer(`${label}-${attempt}`, baseUrl, server))
+      await stopServer(server)
+    }
+    return Math.min(...samples)
+  }
+  const nativeStartupMs = await measureStartup(
+    'native-startup',
+    nativeBinary,
+    [],
+    {},
+    'http://127.0.0.1:18080'
+  )
+  const nodeStartupMs = await measureStartup(
+    'node-startup',
+    process.execPath,
+    [tsxCli, entry],
+    { ORCA_SCRIPTC_PROBE_PORT: '18081' },
+    'http://127.0.0.1:18081'
+  )
+  metrics.startup = { nativeStartupMs, nodeStartupMs }
+
+  nativeServer = startServer('native-server', nativeBinary, [], {})
   nodeServer = startServer(
     'node-server',
     process.execPath,
     [tsxCli, entry],
     { ORCA_SCRIPTC_PROBE_PORT: '18081' }
   )
-  nativeServer = startServer('native-server', nativeBinary, [], {})
-  const [nativeStartupMs, nodeStartupMs] = await Promise.all([
+  await Promise.all([
     waitForServer('native-server', 'http://127.0.0.1:18080', nativeServer),
     waitForServer('node-server', 'http://127.0.0.1:18081', nodeServer)
   ])
-  metrics.startup = { nativeStartupMs, nodeStartupMs }
 
   const probeRun = runCaptured('probes', process.execPath, [
     probeScript,
