@@ -27,8 +27,3 @@ try {
   console.error(error instanceof Error ? error.stack || error.message : String(error))
   process.exit(1)
 }
-
-// Server and daemon modes run on the embedded Node event loop; keep the native side alive with it.
-if (process.exitCode === undefined) {
-  setInterval(() => {}, 60_000)
-}
