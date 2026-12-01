@@ -9,7 +9,7 @@ const mode =
     ? 'startCli'
     : normalizedExecutable === 'daemon-entry'
       ? 'startDaemon'
-      : normalizedExecutable === 'orca-node'
+      : normalizedExecutable === 'orca-node' || normalizedExecutable === 'Orca Agents'
         ? 'startNodeScript'
         : 'startServer'
 
