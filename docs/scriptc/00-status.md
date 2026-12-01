@@ -48,7 +48,7 @@ The previous monolithic backend/native CLI approach cost about 45 minutes for ba
 
 Linux x64 headless release, unified runtime: 289 MB uncompressed / 103 MB compressed including the 87 MB web client. Excluding web, the compressed core is about 76 MB versus about 74 MB for the same-payload Node baseline (production orcad payload plus pinned Node runtime).
 
-Linux x64 Electron AppImage, unified runtime: 301 MB compressed / 887 MB unpacked, versus about 275 MB compressed for the upstream Node baseline. The packaged native daemon entry starts directly and the generated `.blockmap` sidecar is 324 KB. This is 1.09x baseline rather than strict parity; the remaining structural headroom is deduplicating embedded libnode with the separately packaged pinned Node runtime.
+Linux x64 Electron AppImage, unified runtime: 301 MB compressed / 887 MB unpacked, versus about 275 MB compressed for the upstream Node baseline. The packaged AppImage launches in an isolated E2E profile and starts `resources/scriptc-daemon/daemon-entry` as the live terminal daemon; the generated `.blockmap` sidecar is 324 KB. This is 1.09x baseline rather than strict parity; the remaining structural headroom is deduplicating embedded libnode with the separately packaged pinned Node runtime.
 
 Differential xdelta measurements on uncompressed same-layout tar trees: a no-source-change rebuild differs by 221 KB, mostly tar metadata; a one-line backend-code probe differs by 693 KB and reconstructs byte-identically. The migration-layout jump from the first released island architecture to the unified layout is effectively a full download (102 MB xdelta versus a 103 MB compressed archive), so steady-state updates are small but the architecture-transition update is not.
 
