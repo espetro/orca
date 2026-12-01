@@ -312,9 +312,13 @@ function assembleMacTerminalHost({ appPath, nodeExecutable, nodeRuntimeIsland, i
   chmodSync(paths.executable, 0o755)
   if (nodeRuntimeIsland) {
     // codesign --strict rejects helper symlinks escaping the nested bundle; keep the bytes inside it.
-    const islandTarget = join(dirname(paths.executable), 'daemon-entry.libnode')
+    const islandTarget = join(paths.bundle, 'Contents', 'Resources', 'daemon-entry.libnode')
+    const islandLink = join(dirname(paths.executable), 'daemon-entry.libnode')
     rmSync(islandTarget, { recursive: true, force: true })
+    rmSync(islandLink, { recursive: true, force: true })
+    mkdirSync(dirname(islandTarget), { recursive: true })
     renameSync(nodeRuntimeIsland, islandTarget)
+    symlinkSync(relative(dirname(paths.executable), islandTarget), islandLink, 'dir')
     symlinkSync(relative(dirname(nodeRuntimeIsland), islandTarget), nodeRuntimeIsland, 'dir')
   }
   // Strip local symbols before UUID rewrite/signing; keep global exports for N-API/node-pty.
