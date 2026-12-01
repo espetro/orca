@@ -64,7 +64,14 @@ export function resolveAppImageGenerationDaemonLaunch({
     return { fallback: 'no-daemon-entry' }
   }
   // Updates can replace the file at APPIMAGE before this launch resolves its extracted generation.
-  if (readStampedVersion(join(generationEntryPath, '..', '..', 'package.json')) !== appVersion) {
+  const stampedPackageJsonPath = join(
+    root.rootPath,
+    'resources',
+    'app.asar.unpacked',
+    'out',
+    'package.json'
+  )
+  if (readStampedVersion(stampedPackageJsonPath) !== appVersion) {
     return { fallback: 'version-mismatch' }
   }
   return {
@@ -99,5 +106,8 @@ export function buildAppImageGenerationDaemonCommand(
   // Do not let the daemon or its terminals inherit paths into the window's FUSE mount.
   const childEnv = envWithoutAppImageRuntime(env)
   delete childEnv.ELECTRON_RUN_AS_NODE
+  if (!launch.entryPath.endsWith('.js')) {
+    return { command: launch.entryPath, args: scriptArgs, env: childEnv }
+  }
   return { command: launch.nodePath, args: [launch.entryPath, ...scriptArgs], env: childEnv }
 }
