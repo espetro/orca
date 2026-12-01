@@ -112,7 +112,7 @@ function openPersistentStatusClient(endpoint, authToken) {
     const pending = new Map()
     let buffer = ''
     socket.on('data', (chunk) => {
-      buffer += chunk
+      buffer += chunk.toString('utf8')
       let newlineIndex = buffer.indexOf('\n')
       while (newlineIndex !== -1) {
         const line = buffer.slice(0, newlineIndex)
