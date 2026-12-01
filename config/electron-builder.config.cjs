@@ -409,6 +409,7 @@ module.exports = {
     'out/main/mcp-servers/agent-files/mcp-connect-bridge.js',
     'out/main/daemon-entry.js',
     'out/main/daemon-entry',
+    'out/main/daemon-entry.libnode/**',
     'out/main/session-scanner-service-entry.js',
     'out/main/wsl-transcript-fs-process-entry.js',
     'out/main/foreign-sqlite-reader-entry.js',

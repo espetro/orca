@@ -87,6 +87,12 @@ if (existsSync(`${cli}.libnode`)) {
   })
 }
 cpSync(daemon, join(outputDir, 'orca-daemon-native'))
+if (existsSync(`${daemon}.libnode`)) {
+  cpSync(`${daemon}.libnode`, join(outputDir, 'orca-daemon-native.libnode'), {
+    recursive: true,
+    verbatimSymlinks: true
+  })
+}
 mkdirSync(join(outputDir, 'node-runtime'), { recursive: true })
 cpSync(nodeRuntime, join(outputDir, 'node-runtime/node'))
 cpSync(join(root, 'out/web'), join(outputDir, 'web'), { recursive: true })

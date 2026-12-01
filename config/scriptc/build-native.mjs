@@ -161,6 +161,12 @@ if (selected.includes('orcad-bundle-island')) {
   if (existsSync('/tmp/orca-daemon-native')) {
     cpSync('/tmp/orca-daemon-native', join(bundledBackendRoot, 'daemon-entry'))
     chmodSync(join(bundledBackendRoot, 'daemon-entry'), 0o755)
+    if (existsSync('/tmp/orca-daemon-native.libnode')) {
+      cpSync('/tmp/orca-daemon-native.libnode', join(bundledBackendRoot, 'daemon-entry.libnode'), {
+        recursive: true,
+        verbatimSymlinks: true
+      })
+    }
   }
   writeFileSync(
     join(bundledBackendRoot, 'package.json'),

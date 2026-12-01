@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'node:child_process'
-import { chmodSync, copyFileSync, mkdirSync } from 'node:fs'
+import { chmodSync, copyFileSync, cpSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { existsSync } from 'node:fs'
 
 const SUPPORTED_ARCHES = new Set(['x64', 'arm64'])
 
@@ -36,6 +37,12 @@ export function stageScriptcLinuxArtifacts({
   copyFileSync(daemonSource, daemonTarget)
   chmodSync(daemonTarget, 0o755)
   staged.push(daemonTarget)
+  const daemonIslandSource = `${daemonSource}.libnode`
+  const daemonIslandTarget = `${daemonTarget}.libnode`
+  if (existsSync(daemonIslandSource)) {
+    cpSync(daemonIslandSource, daemonIslandTarget, { recursive: true, verbatimSymlinks: true })
+    staged.push(daemonIslandTarget)
+  }
   return staged
 }
 
