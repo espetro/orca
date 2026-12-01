@@ -8,7 +8,7 @@ import { resolveWslInteropSpawnCwd } from '../execution/wsl-interop-spawn-direct
 const requireFromMain = createRequire(
   typeof module !== 'undefined' && typeof module.filename === 'string'
     ? module.filename
-    : process.cwd()
+    : `${process.cwd()}/create-require.cjs`
 )
 const MAX_OUTPUT_CHARS = 64 * 1024
 // ConPTY may place rows by cursor moves rather than line feeds.

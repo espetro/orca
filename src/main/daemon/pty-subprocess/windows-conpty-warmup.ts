@@ -8,7 +8,7 @@ const WARMUP_KILL_TIMEOUT_MS = 10_000
 const requireFromMain = createRequire(
   typeof module !== 'undefined' && typeof module.filename === 'string'
     ? module.filename
-    : process.cwd()
+    : `${process.cwd()}/create-require.cjs`
 )
 
 const spawnWarmupPty: typeof pty.spawn = (file, args, options) => {

@@ -7,7 +7,7 @@ import { recordSelfInitiatedTreeKill } from '../crash-reporting/process-exits/se
 const requireFromMain = createRequire(
   typeof module !== 'undefined' && typeof module.filename === 'string'
     ? module.filename
-    : process.cwd()
+    : `${process.cwd()}/create-require.cjs`
 )
 
 type ConptyNative = {

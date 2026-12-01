@@ -12,7 +12,7 @@ export type ProcessExitWatch = { dispose: () => void }
 const requireFromHere = createRequire(
   typeof module !== 'undefined' && typeof module.filename === 'string'
     ? module.filename
-    : process.cwd()
+    : `${process.cwd()}/create-require.cjs`
 )
 let cachedNative: ProcessExitWatchNative | null | undefined
 let nativeOverride: ProcessExitWatchNative | null | undefined

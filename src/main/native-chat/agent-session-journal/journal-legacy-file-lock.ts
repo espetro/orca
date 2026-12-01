@@ -19,7 +19,7 @@ export async function journalLegacyFileLockPath(): Promise<string> {
   const require = createRequire(
     typeof module !== 'undefined' && typeof module.filename === 'string'
       ? module.filename
-      : process.cwd()
+      : `${process.cwd()}/create-require.cjs`
   )
   const staged = join(dirname(require.resolve('node-pty/package.json')), 'build', 'Release', name)
   try {

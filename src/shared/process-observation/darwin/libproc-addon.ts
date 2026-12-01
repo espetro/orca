@@ -53,7 +53,7 @@ export type LibprocAddon = {
 const requireFromHere = createRequire(
   typeof module !== 'undefined' && typeof module.filename === 'string'
     ? module.filename
-    : process.cwd()
+    : `${process.cwd()}/create-require.cjs`
 )
 let cachedAddon: LibprocAddon | null | undefined
 

@@ -14,7 +14,7 @@ export type LinearSdkModule = {
 const requireFromMain = createRequire(
   typeof module !== 'undefined' && typeof module.filename === 'string'
     ? module.filename
-    : process.cwd()
+    : `${process.cwd()}/create-require.cjs`
 )
 let cached: LinearSdkModule | null = null
 

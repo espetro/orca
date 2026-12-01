@@ -5,7 +5,7 @@ import type { EmojiShortcodeDataset } from '../../../../shared/text/emoji-shortc
 const requireFromMain = createRequire(
   typeof module !== 'undefined' && typeof module.filename === 'string'
     ? module.filename
-    : process.cwd()
+    : `${process.cwd()}/create-require.cjs`
 )
 
 export function requireEmojiShortcodeDataset(): EmojiShortcodeDataset {

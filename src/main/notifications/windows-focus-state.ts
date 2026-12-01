@@ -4,7 +4,7 @@ import type * as WindowsNotifications from '@orca/windows-notifications'
 const requireFromMain = createRequire(
   typeof module !== 'undefined' && typeof module.filename === 'string'
     ? module.filename
-    : process.cwd()
+    : `${process.cwd()}/create-require.cjs`
 )
 
 export function isWindowsFocusAssistActive(): boolean {

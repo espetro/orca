@@ -51,7 +51,7 @@ type WindowsProcessTreeModule = Partial<WindowsJobObjectApi> & {
 const requireFromMain = createRequire(
   typeof module !== 'undefined' && typeof module.filename === 'string'
     ? module.filename
-    : process.cwd()
+    : `${process.cwd()}/create-require.cjs`
 )
 
 /** `resolve` is optional so a test can inject a bare function for the require alone. */
