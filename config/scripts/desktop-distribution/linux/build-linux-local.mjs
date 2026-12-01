@@ -45,6 +45,30 @@ export function stageScriptcLinuxArtifacts({
   if (existsSync(daemonIslandSource)) {
     cpSync(daemonIslandSource, daemonIslandTarget, { recursive: true, verbatimSymlinks: true })
     staged.push(daemonIslandTarget)
+    const libnode = join(daemonIslandTarget, 'libnode.so.137')
+    const launcherSource = resolve(
+      cwd,
+      'config/scripts/desktop-distribution/linux/node-shared-launcher.c'
+    )
+    const launcherTarget = join(stagingDir, 'node-shared-launcher')
+    if (existsSync(libnode) && existsSync(launcherSource)) {
+      const zig = environment.ORCA_ZIG ?? environment.SCRIPTC_ZIG ?? 'zig'
+      const arch = environment.ORCA_LINUX_BUILD_ARCH ?? process.arch
+      const zigTarget = arch === 'arm64' ? 'aarch64-linux-gnu.2.31' : 'x86_64-linux-gnu.2.31'
+      execFileSync(zig, [
+        'cc',
+        '-target',
+        zigTarget,
+        '-O2',
+        launcherSource,
+        libnode,
+        '-Wl,-rpath,$ORIGIN',
+        '-o',
+        launcherTarget
+      ])
+      chmodSync(launcherTarget, 0o755)
+      staged.push(launcherTarget)
+    }
   }
   return staged
 }

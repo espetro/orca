@@ -1,5 +1,3 @@
-import { stat } from 'node:fs/promises'
-import { basename, join } from 'node:path'
 import { AGENT_LAUNCH_RUNTIME_CAPABILITY } from '../../../../shared/agent-launch/contracts/agent-launch-runtime-capability'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { placeUnshownLiveTerminalsBestEffort } from '../../terminal/adoption/unshown-live-terminal-placement'
@@ -30,14 +28,11 @@ import {
 } from './runtime-rpc-pairing-types'
 import {
   createRuntimeTransportMetadata,
-  runtimeSocketDirs,
-  sweepOrphanedRuntimeSockets
+  sweepTrustedRuntimeSocketDirs
 } from './runtime-rpc-socket-metadata'
-import {
-  daemonSocketDirIsTrusted,
-  ensureDaemonSocketDir
-} from '../../../daemon/endpoint/publication/daemon-socket-endpoint-path'
+import { ensureDaemonSocketDir } from '../../../daemon/endpoint/publication/daemon-socket-endpoint-path'
 import { errorMessage } from '../../../../shared/errors/error-message'
+import { stringifyRpcResponse } from '../responses/rpc-response-serialization'
 import {
   loadHostDescriptor,
   publishHostDescriptor
@@ -63,18 +58,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
 
     // Sweep sockets orphaned by SIGKILL/OOM; Windows pipes leave no files.
     if (this.platform !== 'win32') {
-      for (const dir of runtimeSocketDirs(this.userDataPath)) {
-        if (
-          dir === this.userDataPath ||
-          ((await stat(dir).then(
-            () => true,
-            () => false
-          )) &&
-            daemonSocketDirIsTrusted(join(dir, basename(transportMeta.endpoint))))
-        ) {
-          sweepOrphanedRuntimeSockets(dir, this.pid)
-        }
-      }
+      await sweepTrustedRuntimeSocketDirs(this.userDataPath, transportMeta.endpoint, this.pid)
     }
 
     const socketTransport = new UnixSocketTransport({
@@ -87,7 +71,7 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
     socketTransport.onMessage((msg, reply, context) => {
       void this.trackClientRequest(() => this.handleMessage(msg, context))
         .then((response) => {
-          reply(JSON.stringify(response))
+          reply(stringifyRpcResponse(response))
         })
         .catch((error) => {
           const message = errorMessage(error)

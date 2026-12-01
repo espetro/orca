@@ -113,7 +113,7 @@ function runtimeCapabilitiesFor(state: RuntimeCapabilityState): RuntimeCapabilit
   const key = JSON.stringify(state)
   const cached = runtimeCapabilityCache.get(key)
   if (cached) {
-    return [...cached]
+    return cached
   }
   const capabilities: RuntimeCapability[] = RUNTIME_CAPABILITIES.filter(
     (capability) =>
@@ -184,8 +184,10 @@ function runtimeCapabilitiesFor(state: RuntimeCapabilityState): RuntimeCapabilit
   if (state.mobileWebBundle) {
     capabilities.push(MOBILE_WEB_BUNDLE_CAPABILITY)
   }
-  runtimeCapabilityCache.set(key, capabilities)
-  return [...capabilities]
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: consumers treat advertised capabilities as read-only; freezing protects the cache from mutation.
+  const frozenCapabilities = Object.freeze(capabilities) as RuntimeCapability[]
+  runtimeCapabilityCache.set(key, frozenCapabilities)
+  return frozenCapabilities
 }
 
 export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEvents {

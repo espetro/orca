@@ -1,7 +1,9 @@
 import { readdirSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { stat } from 'node:fs/promises'
+import { basename, join } from 'node:path'
 import type { RuntimeTransportMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import {
+  daemonSocketDirIsTrusted,
   resolveDaemonUnixSocketPath,
   shortDaemonSocketDir
 } from '../../../daemon/endpoint/publication/daemon-socket-endpoint-path'
@@ -17,6 +19,26 @@ export function runtimeSocketDirs(
   return uid === undefined
     ? [userDataPath]
     : [userDataPath, shortDaemonSocketDir(userDataPath, uid)]
+}
+
+/** Sweep orphaned sockets only in this userData dir or trusted relocated dirs. */
+export async function sweepTrustedRuntimeSocketDirs(
+  userDataPath: string,
+  endpoint: string,
+  ownPid: number
+): Promise<void> {
+  for (const dir of runtimeSocketDirs(userDataPath)) {
+    if (
+      dir === userDataPath ||
+      ((await stat(dir).then(
+        () => true,
+        () => false
+      )) &&
+        daemonSocketDirIsTrusted(join(dir, basename(endpoint))))
+    ) {
+      sweepOrphanedRuntimeSockets(dir, ownPid)
+    }
+  }
 }
 
 export function sweepOrphanedRuntimeSockets(socketDir: string, ownPid: number): void {

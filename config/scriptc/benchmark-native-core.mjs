@@ -10,12 +10,19 @@ const nodeBackend = process.env.ORCA_BENCH_NODE_BACKEND ?? join(root, 'out/orcad
 const nativeBackend = process.env.ORCA_BENCH_NATIVE_BACKEND ?? '/tmp/orca-orcad-bundle-native'
 const output = process.env.ORCA_BENCH_OUTPUT ?? '/tmp/orca-scriptc-benchmark.json'
 const startupRuns = Number(process.env.ORCA_BENCH_STARTUP_RUNS ?? 3)
-const sequentialRequests = Number(process.env.ORCA_BENCH_SEQUENTIAL_REQUESTS ?? 500)
-const concurrentRequests = Number(process.env.ORCA_BENCH_CONCURRENT_REQUESTS ?? 1600)
+const sequentialRequests = Number(process.env.ORCA_BENCH_SEQUENTIAL_REQUESTS ?? 2000)
+const concurrentRequests = Number(process.env.ORCA_BENCH_CONCURRENT_REQUESTS ?? 5000)
+const persistentSequentialRequests = Number(
+  process.env.ORCA_BENCH_PERSISTENT_SEQUENTIAL_REQUESTS ?? 5000
+)
+const persistentConcurrentRequests = Number(
+  process.env.ORCA_BENCH_PERSISTENT_CONCURRENT_REQUESTS ?? 10000
+)
 const concurrency = Number(process.env.ORCA_BENCH_CONCURRENCY ?? 10)
 const nodeRuntime = process.env.ORCA_BENCH_NATIVE_NODE_RUNTIME ?? '/tmp/orca-node'
 const warmupRequests = Number(process.env.ORCA_BENCH_WARMUP_REQUESTS ?? 10)
-const { getCliStatus } = await import(join(root, 'out-esm/cli/runtime/status/status.js'))
+const settleMs = Number(process.env.ORCA_BENCH_SETTLE_MS ?? 3000)
+const { getCliStatus } = await import(join(root, 'out-esm/src/cli/runtime/status/status.js'))
 
 function commandFor(kind, userData) {
   if (kind === 'native') {
@@ -128,7 +135,7 @@ function openPersistentStatusClient(endpoint, authToken) {
         const settle = pending.get(frame.id)
         if (settle) {
           pending.delete(frame.id)
-          settle()
+          settle(frame)
         }
       }
     })
@@ -136,10 +143,18 @@ function openPersistentStatusClient(endpoint, authToken) {
     socket.once('connect', () => {
       resolvePromise({
         sendStatus() {
-          return new Promise((resolveSend) => {
+          return new Promise((resolveSend, rejectSend) => {
             const id = randomUUID()
             pending.set(id, resolveSend)
-            socket.write(`${JSON.stringify({ id, authToken, method: 'status.get' })}\n`)
+            socket.write(
+              `${JSON.stringify({ id, authToken, method: 'status.get', params: { view: 'cli' } })}\n`,
+              (error) => {
+                if (error) {
+                  pending.delete(id)
+                  rejectSend(error)
+                }
+              }
+            )
           })
         },
         close() {
@@ -148,6 +163,13 @@ function openPersistentStatusClient(endpoint, authToken) {
       })
     })
   })
+}
+
+async function sendReadyPersistentStatus(client) {
+  const frame = await client.sendStatus()
+  if (frame?.ok !== true || frame.result?.graphStatus !== 'ready' || !frame.result?.runtimeId) {
+    throw new Error('persistent status response was not ready')
+  }
 }
 
 async function measurePersistentSustained(userData) {
@@ -162,13 +184,13 @@ async function measurePersistentSustained(userData) {
   )
   try {
     for (let index = 0; index < warmupRequests; index += 1) {
-      await clients[0].sendStatus()
+      await sendReadyPersistentStatus(clients[0])
     }
     const latencies = []
     const sequentialStarted = performance.now()
-    for (let index = 0; index < sequentialRequests; index += 1) {
+    for (let index = 0; index < persistentSequentialRequests; index += 1) {
       const started = performance.now()
-      await clients[0].sendStatus()
+      await sendReadyPersistentStatus(clients[0])
       latencies.push(performance.now() - started)
     }
     const sequential = summarizeLatencies(latencies, 0, performance.now() - sequentialStarted)
@@ -178,10 +200,10 @@ async function measurePersistentSustained(userData) {
     let next = 0
     await Promise.all(
       clients.map(async (client) => {
-        while (next < concurrentRequests) {
+        while (next < persistentConcurrentRequests) {
           next += 1
           const started = performance.now()
-          await client.sendStatus()
+          await sendReadyPersistentStatus(client)
           concurrentLatencies.push(performance.now() - started)
         }
       })
@@ -199,11 +221,22 @@ async function measurePersistentSustained(userData) {
   }
 }
 
+async function readReadyStatus(userData) {
+  const status = await getCliStatus(userData)
+  if (status?.result?.runtime?.reachable !== true || status?.result?.graph?.state !== 'ready') {
+    throw new Error('runtime status was not reachable and ready')
+  }
+}
+
 async function measureSustained(kind, userData) {
   const server = await startBackend(kind, userData)
   try {
+    // Startup work can outlive the readiness line; sustained lanes start only after it settles.
+    if (settleMs > 0) {
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, settleMs))
+    }
     for (let index = 0; index < warmupRequests; index += 1) {
-      await getCliStatus(userData)
+      await readReadyStatus(userData)
     }
     const latencies = []
     let errors = 0
@@ -211,7 +244,7 @@ async function measureSustained(kind, userData) {
     for (let index = 0; index < sequentialRequests; index += 1) {
       const started = performance.now()
       try {
-        await getCliStatus(userData)
+        await readReadyStatus(userData)
         latencies.push(performance.now() - started)
       } catch {
         errors += 1
@@ -229,7 +262,7 @@ async function measureSustained(kind, userData) {
           next += 1
           const started = performance.now()
           try {
-            await getCliStatus(userData)
+            await readReadyStatus(userData)
             concurrentLatencies.push(performance.now() - started)
           } catch {
             concurrentErrors += 1
@@ -282,11 +315,14 @@ const result = {
     startupRuns,
     sequentialRequests,
     concurrentRequests,
+    persistentSequentialRequests,
+    persistentConcurrentRequests,
     concurrency,
     nodeBackend,
     nativeBackend,
     order,
-    warmupRequests
+    warmupRequests,
+    settleMs
   },
   ...measurements
 }
