@@ -48,6 +48,8 @@ The previous monolithic backend/native CLI approach cost about 45 minutes for ba
 
 Linux x64 headless release, unified runtime: 289 MB uncompressed / 103 MB compressed including the 87 MB web client. Excluding web, the compressed core is about 76 MB versus about 74 MB for the same-payload Node baseline (production orcad payload plus pinned Node runtime).
 
+Linux x64 Electron AppImage, unified runtime: 301 MB compressed / 887 MB unpacked, versus about 275 MB compressed for the upstream Node baseline. The packaged native daemon entry starts directly and the generated `.blockmap` sidecar is 324 KB. This is 1.09x baseline rather than strict parity; the remaining structural headroom is deduplicating embedded libnode with the separately packaged pinned Node runtime.
+
 Differential xdelta measurements on uncompressed same-layout tar trees: a no-source-change rebuild differs by 221 KB, mostly tar metadata; a one-line backend-code probe differs by 693 KB and reconstructs byte-identically. The migration-layout jump from the first released island architecture to the unified layout is effectively a full download (102 MB xdelta versus a 103 MB compressed archive), so steady-state updates are small but the architecture-transition update is not.
 
 Larger sustained benchmark (500 sequential, 1600 concurrent, concurrency 16, reverse-order run) on persistent Unix-socket transport: native sequential 4322 versus Node 4159 req/s with p95 0.272 versus 0.369 ms; native concurrent 7215 versus Node 6384 req/s with p95 3.924 versus 4.163 ms. Connect-per-request load remains the adversarial residual: native is about 86% of Node throughput in the reverse-order run because every request pays connection setup through the embedded-island event-loop path.
@@ -61,7 +63,7 @@ Larger sustained benchmark (500 sequential, 1600 concurrent, concurrency 16, rev
 - Windows-native PTY behavior is unproven.
 - A4 valid-token jose relay verification remains unproven.
 - Only Linux x64 is measured; macOS/Windows artifact, update, and performance evidence is still missing.
-- Electron blockmap updates with the unified runtime are unmeasured; the existing AppImage predates unified packaging.
+- Electron blockmap updates with the unified runtime have packaging evidence but no two-release differential measurement yet.
 
 ## Non-negotiable constraints
 

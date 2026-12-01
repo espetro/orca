@@ -101,6 +101,7 @@ Two groups: Orca source rewrites (committed in `cloud/apps/relay/src/`) and vend
 | `src/main/daemon/launch/daemon-launched-child-spawn.ts` | direct executable daemons inherited an IPC fd and then chose fork readiness, dying with EPIPE after publication | Omit the IPC channel only for direct executable daemon spawns; JavaScript daemon forks keep IPC readiness. |
 | `src/main/daemon/launch/daemon-launch-paths.ts` | the unified runtime cannot contain the daemon executable inside its own hash-validated island tree | Honor `ORCA_SCRIPTC_DAEMON` as an external native daemon path while preserving the existing sibling and JavaScript fallbacks. |
 | `config/scriptc/package-native-release.mjs` | shipping both embedded libnode and a separate pinned Node runtime duplicated the largest compressed artifact component | Hardlink the shared runtime as the internal `orca-node` child-runtime shim; it supports Orca-owned scripts and `-e` probes inside the island, and the release wrapper points `ORCA_NODE_RUNTIME` at it. |
+| `config/electron-builder.config.cjs` | locally produced AppImages/tarballs beside `out/` were recursively packed into later Electron releases, inflating the AppImage by hundreds of MB | Exclude release archives and checksums from `app.asar`; scriptc runtime payloads still ship only through explicit extra resources. |
 
 ## Vendor patches (pinned via patchedDependencies)
 

@@ -323,6 +323,9 @@ module.exports = {
     // Cloud services deploy separately; their sources are not desktop runtime resources.
     '!cloud{,/**/*}',
     // Release archives and other build staging are not runtime resources.
+    '!out/*.AppImage',
+    '!out/*.tar.gz',
+    '!out/*.tar.gz.sha256',
     '!.build{,/**/*}',
     // Worktree-local build, typecheck, test, and lint caches are development inputs.
     '!.cache{,/**/*}',
