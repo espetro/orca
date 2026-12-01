@@ -29,7 +29,7 @@ export function getDaemonHistoryDir(): string {
 export function getDaemonEntryPath(): string {
   // scriptc: headless native releases place the daemon outside the embedded island tree.
   const scriptcOverride = process.env.ORCA_SCRIPTC_DAEMON
-  if (scriptcOverride && existsSync(scriptcOverride)) {
+  if (scriptcOverride) {
     return scriptcOverride
   }
   const appPath = getAppEnvironment().getAppPath()

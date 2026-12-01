@@ -37,6 +37,7 @@ import {
 import { hostAccountSignInRunsOn } from '../agent-session/environment/host-account-sign-in-flows'
 import {
   MIN_COMPATIBLE_RUNTIME_CLIENT_VERSION,
+  type RuntimeCapability,
   RUNTIME_CAPABILITIES,
   RUNTIME_PROTOCOL_VERSION
 } from '../../../shared/remote-runtime/protocol/protocol-version'
@@ -82,6 +83,111 @@ import { supportsDurableTerminalPromptDelivery } from '../terminal/input/durable
 import { RuntimeWorkspaceChangeEvents } from '../workspaces/catalog/runtime-workspace-change-events'
 import { BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY } from '../../../shared/bots/bot-item-version-capability'
 
+type RuntimeCapabilityState = {
+  canBrowse: boolean
+  hasOffscreen: boolean
+  hasHeadlessCommands: boolean
+  canHostClientPages: boolean
+  googleCookieClear: boolean
+  profileCookieClear: boolean
+  updaterConfigured: boolean
+  hasUsageRateLimits: boolean
+  accountCapabilities: string
+  googleCapabilities: string
+  darkSwitchCapabilities: string
+  hasManagedServerActions: boolean
+  hasRecipeVmWaker: boolean
+  desktopBridgeEnabled: boolean
+  mobileWebBundle: boolean
+  browserIdentity: boolean
+  migrationSource: boolean
+  migrationDestinationCapabilities: string
+  disableRuntimeSharedControl: boolean
+  disablePairedTerminalParking: boolean
+  disableAuthoritativeSessionTabsInventory: boolean
+}
+
+const runtimeCapabilityCache = new Map<string, RuntimeCapability[]>()
+
+function runtimeCapabilitiesFor(state: RuntimeCapabilityState): RuntimeCapability[] {
+  const key = JSON.stringify(state)
+  const cached = runtimeCapabilityCache.get(key)
+  if (cached) {
+    return [...cached]
+  }
+  const capabilities: RuntimeCapability[] = RUNTIME_CAPABILITIES.filter(
+    (capability) =>
+      ((capability !== BROWSER_GOOGLE_COOKIE_CLEAR_CAPABILITY &&
+        capability !== BROWSER_PROFILE_COOKIE_CLEAR_CAPABILITY) ||
+        (capability === BROWSER_GOOGLE_COOKIE_CLEAR_CAPABILITY
+          ? state.googleCookieClear
+          : state.profileCookieClear)) &&
+      (capability !== 'browser.screencast.v1' || state.canBrowse) &&
+      (capability !== BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY || state.canHostClientPages) &&
+      (capability !== BROWSER_TAB_CREATE_KNOWN_ID_RUNTIME_CAPABILITY ||
+        state.canBrowse ||
+        state.hasHeadlessCommands ||
+        state.canHostClientPages) &&
+      (!state.disableRuntimeSharedControl ||
+        capability !== REMOTE_RUNTIME_SHARED_CONTROL_CAPABILITY) &&
+      (!state.disablePairedTerminalParking ||
+        capability !== TERMINAL_PAIRED_PARKING_RUNTIME_CAPABILITY) &&
+      (!state.disableAuthoritativeSessionTabsInventory ||
+        capability !== SESSION_TABS_AUTHORITATIVE_INVENTORY_RUNTIME_CAPABILITY) &&
+      (capability !== TERMINAL_PROMPT_DELIVERY_RUNTIME_CAPABILITY ||
+        supportsDurableTerminalPromptDelivery()) &&
+      (capability !== REMOTE_SERVER_UPDATE_CAPABILITY || state.updaterConfigured) &&
+      (capability !== USAGE_CREDENTIALS_RUNTIME_CAPABILITY || state.hasUsageRateLimits) &&
+      (capability !== MOBILE_HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY ||
+        hostAccountSignInRunsOn(process.platform))
+  )
+  capabilities.push(BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY)
+  if (state.hasOffscreen || state.hasHeadlessCommands) {
+    capabilities.push(BROWSER_HEADLESS_RUNTIME_CAPABILITY)
+  }
+  if (state.browserIdentity) {
+    capabilities.push(BROWSER_IDENTITY_RUNTIME_CAPABILITY)
+  }
+  if (state.migrationSource) {
+    capabilities.push(ORCAD_MIGRATION_LOCAL_WSL_SOURCE_RUNTIME_CAPABILITY)
+  }
+  capabilities.push(...advertisedOrcadMigrationDestinationCapabilities())
+  if (state.canBrowse) {
+    capabilities.push(
+      BROWSER_CERTIFICATE_TRUST_RUNTIME_CAPABILITY,
+      BROWSER_PAGE_ZOOM_RUNTIME_CAPABILITY,
+      BROWSER_SITE_DISPLAY_RUNTIME_CAPABILITY,
+      BROWSER_STOP_HARD_RELOAD_RUNTIME_CAPABILITY,
+      BROWSER_FIND_IN_PAGE_RUNTIME_CAPABILITY,
+      BROWSER_MOBILE_STOP_RUNTIME_CAPABILITY,
+      BROWSER_GRAB_RUNTIME_CAPABILITY,
+      BROWSER_AUDIO_MUTE_RUNTIME_CAPABILITY,
+      BROWSER_DROP_FILES_RUNTIME_CAPABILITY,
+      BROWSER_PAGE_PROMPTS_RUNTIME_CAPABILITY
+    )
+  }
+  if (state.hasOffscreen) {
+    capabilities.push(BROWSER_TAB_PROFILE_SWITCH_RUNTIME_CAPABILITY)
+  }
+  capabilities.push(...orcaAccountRuntimeCapabilities())
+  capabilities.push(...googleRuntimeCapabilities())
+  if (state.hasManagedServerActions) {
+    capabilities.push(MANAGED_SERVER_RUNTIME_CAPABILITY, MANAGED_SERVER_MOBILE_RUNTIME_CAPABILITY)
+  }
+  if (state.hasRecipeVmWaker) {
+    capabilities.push(HOST_RECIPE_VM_WAKE_CAPABILITY)
+  }
+  if (state.desktopBridgeEnabled) {
+    capabilities.push(DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY)
+  }
+  capabilities.push(...darkSwitchRuntimeCapabilities())
+  if (state.mobileWebBundle) {
+    capabilities.push(MOBILE_WEB_BUNDLE_CAPABILITY)
+  }
+  runtimeCapabilityCache.set(key, capabilities)
+  return [...capabilities]
+}
+
 export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEvents {
   /** Graph readiness alone, for the small liveness probe a restarting CLI polls. */
   getGraphStatus(): RuntimeStatus['graphStatus'] {
@@ -98,83 +204,36 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     // TEMPORARY compatibility field: older clients otherwise re-probe WSL capabilities indefinitely.
     const windowsProcessStartTimeAvailable =
       process.platform === 'win32' && isWindowsProcessStartTimeAvailable()
-    const capabilities: NonNullable<RuntimeStatus['capabilities']> = RUNTIME_CAPABILITIES.filter(
-      (capability) =>
-        // The browser engine (an orcad's sidecar app may be older) holds the profiles these clear.
-        ((capability !== BROWSER_GOOGLE_COOKIE_CLEAR_CAPABILITY &&
-          capability !== BROWSER_PROFILE_COOKIE_CLEAR_CAPABILITY) ||
-          runtimeBrowserCommandsFactorySupportsEngineCapability(capability)) &&
-        (capability !== 'browser.screencast.v1' || canBrowse) &&
-        (capability !== BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY || canHostClientPages) &&
-        (capability !== BROWSER_TAB_CREATE_KNOWN_ID_RUNTIME_CAPABILITY ||
-          canBrowse ||
-          hasHeadlessCommands ||
-          canHostClientPages) &&
-        // Nested-runtime E2E exercises legacy transport without maintaining an old binary.
-        (process.env.ORCA_E2E_DISABLE_RUNTIME_SHARED_CONTROL !== '1' ||
-          capability !== REMOTE_RUNTIME_SHARED_CONTROL_CAPABILITY) &&
-        (process.env.ORCA_E2E_DISABLE_PAIRED_TERMINAL_PARKING !== '1' ||
-          capability !== TERMINAL_PAIRED_PARKING_RUNTIME_CAPABILITY) &&
-        (process.env.ORCA_E2E_DISABLE_AUTHORITATIVE_SESSION_TABS_INVENTORY !== '1' ||
-          capability !== SESSION_TABS_AUTHORITATIVE_INVENTORY_RUNTIME_CAPABILITY) &&
-        (capability !== TERMINAL_PROMPT_DELIVERY_RUNTIME_CAPABILITY ||
-          supportsDurableTerminalPromptDelivery()) &&
-        (capability !== REMOTE_SERVER_UPDATE_CAPABILITY || isRemoteServerUpdaterConfigured()) &&
-        // Only hosts running their own usage poller can consume saved keys.
-        (capability !== USAGE_CREDENTIALS_RUNTIME_CAPABILITY ||
-          this.getUsageRateLimits() !== null) &&
-        (capability !== MOBILE_HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY ||
-          hostAccountSignInRunsOn(process.platform))
-    )
-    capabilities.push(BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY)
-    if (hasOffscreen || hasHeadlessCommands) {
-      capabilities.push(BROWSER_HEADLESS_RUNTIME_CAPABILITY)
-    }
-    // Only initialized identity stores can serve this process-wide, pre-ready mode; orcad serves its engine's.
-    if (isBrowserIdentityModeStoreInitialized() || runtimeBrowserEngineIdentity()) {
-      capabilities.push(BROWSER_IDENTITY_RUNTIME_CAPABILITY)
-    }
-    // Only the daemon inside a distro can receive that distro's projects.
-    if (servesLocalWslMigrationSource()) {
-      capabilities.push(ORCAD_MIGRATION_LOCAL_WSL_SOURCE_RUNTIME_CAPABILITY)
-    }
-    // Advertise only installed blob kinds; senders refuse unsupported kinds instead of silently losing staged data.
-    capabilities.push(...advertisedOrcadMigrationDestinationCapabilities())
-    // Certificate proceed belongs to whichever process hosts the page, renderer or offscreen.
-    if (canBrowse) {
-      capabilities.push(
-        BROWSER_CERTIFICATE_TRUST_RUNTIME_CAPABILITY,
-        BROWSER_PAGE_ZOOM_RUNTIME_CAPABILITY,
-        BROWSER_SITE_DISPLAY_RUNTIME_CAPABILITY,
-        BROWSER_STOP_HARD_RELOAD_RUNTIME_CAPABILITY,
-        BROWSER_FIND_IN_PAGE_RUNTIME_CAPABILITY,
-        BROWSER_MOBILE_STOP_RUNTIME_CAPABILITY,
-        BROWSER_GRAB_RUNTIME_CAPABILITY,
-        BROWSER_AUDIO_MUTE_RUNTIME_CAPABILITY,
-        BROWSER_DROP_FILES_RUNTIME_CAPABILITY,
-        BROWSER_PAGE_PROMPTS_RUNTIME_CAPABILITY
-      )
-    }
-    // Only an offscreen page swap keeps its viewers' streams; a window's webview remount does not yet.
-    if (hasOffscreen) {
-      capabilities.push(BROWSER_TAB_PROFILE_SWITCH_RUNTIME_CAPABILITY)
-    }
-    capabilities.push(...orcaAccountRuntimeCapabilities())
-    capabilities.push(...googleRuntimeCapabilities())
-    if (getManagedServerActions()) {
-      capabilities.push(MANAGED_SERVER_RUNTIME_CAPABILITY, MANAGED_SERVER_MOBILE_RUNTIME_CAPABILITY)
-    }
-    if (getRecipeVmWaker()) {
-      capabilities.push(HOST_RECIPE_VM_WAKE_CAPABILITY)
-    }
-    if (isDesktopBrowserBridgeHostEnabled()) {
-      capabilities.push(DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY)
-    }
-    capabilities.push(...darkSwitchRuntimeCapabilities())
-    // Dev/serve installs may lack or have a partial out/mobile-web; advertise only when manifest.json validates.
-    if (hasValidBundledMobileWebBundle()) {
-      capabilities.push(MOBILE_WEB_BUNDLE_CAPABILITY)
-    }
+    const capabilities = runtimeCapabilitiesFor({
+      canBrowse,
+      hasHeadlessCommands,
+      canHostClientPages,
+      googleCookieClear: runtimeBrowserCommandsFactorySupportsEngineCapability(
+        BROWSER_GOOGLE_COOKIE_CLEAR_CAPABILITY
+      ),
+      profileCookieClear: runtimeBrowserCommandsFactorySupportsEngineCapability(
+        BROWSER_PROFILE_COOKIE_CLEAR_CAPABILITY
+      ),
+      updaterConfigured: isRemoteServerUpdaterConfigured(),
+      hasUsageRateLimits: this.getUsageRateLimits() !== null,
+      accountCapabilities: orcaAccountRuntimeCapabilities().join('\0'),
+      googleCapabilities: googleRuntimeCapabilities().join('\0'),
+      darkSwitchCapabilities: darkSwitchRuntimeCapabilities().join('\0'),
+      hasManagedServerActions: Boolean(getManagedServerActions()),
+      hasRecipeVmWaker: Boolean(getRecipeVmWaker()),
+      desktopBridgeEnabled: isDesktopBrowserBridgeHostEnabled(),
+      mobileWebBundle: hasValidBundledMobileWebBundle(),
+      browserIdentity:
+        isBrowserIdentityModeStoreInitialized() || Boolean(runtimeBrowserEngineIdentity()),
+      migrationSource: servesLocalWslMigrationSource(),
+      migrationDestinationCapabilities:
+        advertisedOrcadMigrationDestinationCapabilities().join('\0'),
+      disableRuntimeSharedControl: process.env.ORCA_E2E_DISABLE_RUNTIME_SHARED_CONTROL === '1',
+      disablePairedTerminalParking: process.env.ORCA_E2E_DISABLE_PAIRED_TERMINAL_PARKING === '1',
+      disableAuthoritativeSessionTabsInventory:
+        process.env.ORCA_E2E_DISABLE_AUTHORITATIVE_SESSION_TABS_INVENTORY === '1',
+      hasOffscreen
+    })
     // Report the actual failure so operators are not told to fix already-correct configuration.
     const cause = canBrowse || hasHeadlessCommands ? null : runtimeBrowserUnavailableCause()
     const degradations: RuntimeDegradation[] = cause

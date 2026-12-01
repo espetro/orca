@@ -1,17 +1,19 @@
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createConnection } from 'node:net'
+import { randomUUID } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const root = resolve(new URL('..', import.meta.url).pathname, '..')
 const nodeBackend = process.env.ORCA_BENCH_NODE_BACKEND ?? join(root, 'out/orcad/orcad.js')
-const nativeBackend = process.env.ORCA_BENCH_NATIVE_BACKEND ?? '/tmp/orca-orcad-island-native'
+const nativeBackend = process.env.ORCA_BENCH_NATIVE_BACKEND ?? '/tmp/orca-orcad-bundle-native'
 const output = process.env.ORCA_BENCH_OUTPUT ?? '/tmp/orca-scriptc-benchmark.json'
 const startupRuns = Number(process.env.ORCA_BENCH_STARTUP_RUNS ?? 3)
 const sequentialRequests = Number(process.env.ORCA_BENCH_SEQUENTIAL_REQUESTS ?? 200)
 const concurrentRequests = Number(process.env.ORCA_BENCH_CONCURRENT_REQUESTS ?? 200)
 const concurrency = Number(process.env.ORCA_BENCH_CONCURRENCY ?? 10)
-const nodeRuntime = process.env.ORCA_NODE_RUNTIME ?? process.execPath
+const nodeRuntime = process.env.ORCA_BENCH_NATIVE_NODE_RUNTIME ?? '/tmp/orca-node'
 const warmupRequests = Number(process.env.ORCA_BENCH_WARMUP_REQUESTS ?? 10)
 const { getCliStatus } = await import(join(root, 'out-esm/cli/runtime/status/status.js'))
 
@@ -104,6 +106,99 @@ function summarizeLatencies(latencies, errors, wallMs) {
   }
 }
 
+function openPersistentStatusClient(endpoint, authToken) {
+  return new Promise((resolvePromise, reject) => {
+    const socket = createConnection(endpoint)
+    const pending = new Map()
+    let buffer = ''
+    socket.on('data', (chunk) => {
+      buffer += chunk
+      let newlineIndex = buffer.indexOf('\n')
+      while (newlineIndex !== -1) {
+        const line = buffer.slice(0, newlineIndex)
+        buffer = buffer.slice(newlineIndex + 1)
+        newlineIndex = buffer.indexOf('\n')
+        if (!line.trim()) {
+          continue
+        }
+        const frame = JSON.parse(line)
+        if (frame._keepalive) {
+          continue
+        }
+        const settle = pending.get(frame.id)
+        if (settle) {
+          pending.delete(frame.id)
+          settle()
+        }
+      }
+    })
+    socket.once('error', reject)
+    socket.once('connect', () => {
+      resolvePromise({
+        sendStatus() {
+          return new Promise((resolveSend) => {
+            const id = randomUUID()
+            pending.set(id, resolveSend)
+            socket.write(`${JSON.stringify({ id, authToken, method: 'status.get' })}\n`)
+          })
+        },
+        close() {
+          socket.end()
+        }
+      })
+    })
+  })
+}
+
+async function measurePersistentSustained(userData) {
+  const metadata = JSON.parse(readFileSync(join(userData, 'orca-runtime.json'), 'utf8'))
+  const transport = metadata.transports.find(
+    (entry) => entry.kind === 'unix' || entry.kind === 'named-pipe'
+  )
+  const clients = await Promise.all(
+    Array.from({ length: concurrency }, () =>
+      openPersistentStatusClient(transport.endpoint, metadata.authToken)
+    )
+  )
+  try {
+    for (let index = 0; index < warmupRequests; index += 1) {
+      await clients[0].sendStatus()
+    }
+    const latencies = []
+    const sequentialStarted = performance.now()
+    for (let index = 0; index < sequentialRequests; index += 1) {
+      const started = performance.now()
+      await clients[0].sendStatus()
+      latencies.push(performance.now() - started)
+    }
+    const sequential = summarizeLatencies(latencies, 0, performance.now() - sequentialStarted)
+
+    const concurrentLatencies = []
+    const concurrentStarted = performance.now()
+    let next = 0
+    await Promise.all(
+      clients.map(async (client) => {
+        while (next < concurrentRequests) {
+          next += 1
+          const started = performance.now()
+          await client.sendStatus()
+          concurrentLatencies.push(performance.now() - started)
+        }
+      })
+    )
+    const concurrent = summarizeLatencies(
+      concurrentLatencies,
+      0,
+      performance.now() - concurrentStarted
+    )
+    return { sequential, concurrent }
+  } finally {
+    for (const client of clients) {
+      client.close()
+    }
+  }
+}
+
 async function measureSustained(kind, userData) {
   const server = await startBackend(kind, userData)
   try {
@@ -147,7 +242,8 @@ async function measureSustained(kind, userData) {
       concurrentErrors,
       performance.now() - concurrentStarted
     )
-    return { startupMs: server.startupMs, sequential, concurrent }
+    const persistent = await measurePersistentSustained(userData)
+    return { startupMs: server.startupMs, sequential, concurrent, persistent }
   } finally {
     await stopBackend(server, userData)
   }
@@ -205,6 +301,24 @@ result.comparison = {
     (
       result.native.sustained.concurrent.requestsPerSecond /
       result.node.sustained.concurrent.requestsPerSecond
+    ).toFixed(3)
+  ),
+  persistentSequentialThroughputRatioNativeOverNode: Number(
+    (
+      result.native.sustained.persistent.sequential.requestsPerSecond /
+      result.node.sustained.persistent.sequential.requestsPerSecond
+    ).toFixed(3)
+  ),
+  persistentConcurrentThroughputRatioNativeOverNode: Number(
+    (
+      result.native.sustained.persistent.concurrent.requestsPerSecond /
+      result.node.sustained.persistent.concurrent.requestsPerSecond
+    ).toFixed(3)
+  ),
+  persistentConcurrentP95RatioNativeOverNode: Number(
+    (
+      result.native.sustained.persistent.concurrent.p95Ms /
+      result.node.sustained.persistent.concurrent.p95Ms
     ).toFixed(3)
   )
 }
