@@ -64,16 +64,10 @@ export async function startNodeScript(args) {
   if (args[0] === '-e' || args[0] === '--eval') {
     const source = args[1] ?? ''
     process.argv = [process.argv[0] ?? 'node', '[eval]', ...args.slice(2)]
-    const evalRequire = createRequire(join(process.cwd(), 'orca-node-eval.js'))
-    const evaluate = new Function(
-      'require',
-      'process',
-      'console',
-      '__filename',
-      '__dirname',
-      source
-    )
-    evaluate(evalRequire, process, console, '[eval]', process.cwd())
+    const evalModule = new Module('[eval]', null)
+    evalModule.filename = join(process.cwd(), '[eval]')
+    evalModule.paths = Module._nodeModulePaths(process.cwd())
+    evalModule._compile(source, evalModule.filename)
     await waitForEmbeddedExit()
     return { exitCode: typeof process.exitCode === 'number' ? process.exitCode : 0 }
   }

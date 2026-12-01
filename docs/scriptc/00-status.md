@@ -59,8 +59,8 @@ Five-repetition interleaved sustained benchmark, zero request errors: startup ti
 
 - Headless gzip core size is 1.040x baseline; strict gzip parity needs either further libnode link-size reduction or about 2 MB of additional payload reduction. The Electron artifact is already smaller than baseline.
 - Connect-per-request sequential throughput/p95 remains below strict parity even though persistent transport and concurrent lanes are at or near parity.
-- macOS scriptc libnode pack definitions exist, but exact-pin macOS pack builds were still pending/in progress when Linux evidence was produced; macOS artifacts and performance are unproven.
-- Windows has no scriptc libnode pack target at all, so full-platform parity is currently impossible without upstream Windows shared-libnode/bridge support; Windows artifacts and PTY behavior are unproven.
+- macOS scriptc libnode pack definitions and workflow lanes exist for x64/arm64, but the current public development packs predate the exact Node 24.22.3 pin and the exact-pin workflow builds were still pending/in progress when Linux evidence was produced; macOS artifacts, updates, and performance are therefore unproven rather than impossible.
+- scriptc itself has a win32 x64 native runtime/toolchain target, but no win32 shared-libnode package or Windows bridge pack exists. Orca’s package-island architecture cannot be reproduced on Windows without upstream Windows libnode/bridge work, so Windows artifacts, updates, PTY behavior, and performance are impossible to validate in the current architecture.
 - Actual interactive terminal creation beyond the daemon PTY health probe is not yet proven end-to-end.
 - Automation creation/list persistence is proven; execution of a real automation run is not yet proven.
 - Pairing/WebSocket behavior is emitted by the backend but not externally paired/tested.
