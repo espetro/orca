@@ -3,7 +3,6 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
-  writeFileSync,
   readdirSync,
   realpathSync,
   renameSync,
@@ -132,70 +131,6 @@ async function compileAndSync(packageDir, assertLockHeld) {
       const reason = compile.timedOut ? 'timed out' : (compile.signal ?? compile.code)
       throw new Error(`process-host compilation failed (${reason})${detail ? `:\n${detail}` : ''}`)
     }
-    // Emit the whole package as ESM too: scriptc node islands cannot execute CommonJS `exports` modules.
-    const esmDir = join(stagingDir, 'esm')
-    const esmConfig = join(packageDir, `${STAGING_PREFIX}tsconfig-esm.json`)
-    writeFileSync(
-      esmConfig,
-      JSON.stringify({
-        extends: './tsconfig.json',
-        compilerOptions: {
-          module: 'ES2022',
-          moduleResolution: 'Bundler',
-          outDir: esmDir,
-          declaration: false,
-          declarationMap: false,
-          sourceMap: false
-        }
-      })
-    )
-    const esmCompile = await runProcess({
-      program: process.execPath,
-      args: [resolvePackageCompiler(packageDir), '-p', esmConfig],
-      cwd: packageDir,
-      timeoutMs: COMPILE_TIMEOUT_MS
-    })
-    rmSync(esmConfig, { force: true })
-    if (esmCompile.code !== 0) {
-      const detail = [esmCompile.stdout, esmCompile.stderr].filter(Boolean).join('\n').trim()
-      const reason = esmCompile.timedOut ? 'timed out' : (esmCompile.signal ?? esmCompile.code)
-      throw new Error(
-        `process-host ESM compilation failed (${reason})${detail ? `:\n${detail}` : ''}`
-      )
-    }
-    for (const file of listFiles(esmDir)) {
-      if (!file.endsWith('.js')) {
-        continue
-      }
-      renameSync(join(esmDir, file), join(esmDir, `${file.slice(0, -3)}.mjs`))
-    }
-    for (const file of listFiles(esmDir)) {
-      if (!file.endsWith('.mjs')) {
-        continue
-      }
-      const path = join(esmDir, file)
-      let source = readFileSync(path, 'utf8')
-      source = source.replaceAll(
-        /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(["'])(\.{1,2}\/[^"']+)\2/g,
-        (all, before, quote, specifier) => {
-          const base = resolve(dirname(path), specifier)
-          const suffix = existsSync(`${base}.mjs`)
-            ? '.mjs'
-            : existsSync(join(base, 'index.mjs'))
-              ? '/index.mjs'
-              : ''
-          return `${before}${quote}${specifier}${suffix}${quote}`
-        }
-      )
-      writeFileSync(path, source)
-    }
-    for (const file of listFiles(esmDir)) {
-      if (!file.endsWith('.mjs')) {
-        continue
-      }
-      renameSync(join(esmDir, file), join(stagingDir, file))
-    }
-    rmSync(esmDir, { recursive: true, force: true })
     return await syncCompiledOutput(stagingDir, join(packageDir, 'dist'), assertLockHeld)
   } finally {
     rmSync(stagingDir, { recursive: true, force: true })

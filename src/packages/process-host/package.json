@@ -13,139 +13,116 @@
     ".": {
       "orca-source": "./src/run-process.ts",
       "types": "./dist/run-process.d.ts",
-      "import": "./dist/run-process.mjs",
       "default": "./dist/run-process.js"
     },
     "./native-executable-resolution": {
       "orca-source": "./src/native-executable-resolution.ts",
       "types": "./dist/native-executable-resolution.d.ts",
-      "import": "./dist/native-executable-resolution.mjs",
       "default": "./dist/native-executable-resolution.js"
     },
     "./native-process-spawn": {
       "orca-source": "./src/native-process-spawn.ts",
       "types": "./dist/native-process-spawn.d.ts",
-      "import": "./dist/native-process-spawn.mjs",
       "default": "./dist/native-process-spawn.js"
     },
     "./process-spec": {
       "orca-source": "./src/process-spec.ts",
       "types": "./dist/process-spec.d.ts",
-      "import": "./dist/process-spec.mjs",
       "default": "./dist/process-spec.js"
     },
     "./isolated-detached-spawn": {
       "orca-source": "./src/isolated-detached-spawn.ts",
       "types": "./dist/isolated-detached-spawn.d.ts",
-      "import": "./dist/isolated-detached-spawn.mjs",
       "default": "./dist/isolated-detached-spawn.js"
     },
     "./fork-process": {
       "orca-source": "./src/fork-process.ts",
       "types": "./dist/fork-process.d.ts",
-      "import": "./dist/fork-process.mjs",
       "default": "./dist/fork-process.js"
     },
     "./process-tree-termination": {
       "orca-source": "./src/process-tree-termination.ts",
       "types": "./dist/process-tree-termination.d.ts",
-      "import": "./dist/process-tree-termination.mjs",
       "default": "./dist/process-tree-termination.js"
     },
     "./windows-tree-kill": {
       "orca-source": "./src/windows-tree-kill.ts",
       "types": "./dist/windows-tree-kill.d.ts",
-      "import": "./dist/windows-tree-kill.mjs",
       "default": "./dist/windows-tree-kill.js"
     },
     "./process-tree-kill-gate": {
       "orca-source": "./src/process-tree-kill-gate.ts",
       "types": "./dist/process-tree-kill-gate.d.ts",
-      "import": "./dist/process-tree-kill-gate.mjs",
       "default": "./dist/process-tree-kill-gate.js"
     },
     "./spawn-observer": {
       "orca-source": "./src/spawn-observer.ts",
       "types": "./dist/spawn-observer.d.ts",
-      "import": "./dist/spawn-observer.mjs",
       "default": "./dist/spawn-observer.js"
     },
     "./bounded-output-sink": {
       "orca-source": "./src/bounded-output-sink.ts",
       "types": "./dist/bounded-output-sink.d.ts",
-      "import": "./dist/bounded-output-sink.mjs",
       "default": "./dist/bounded-output-sink.js"
     },
     "./growing-byte-buffer": {
       "orca-source": "./src/growing-byte-buffer.ts",
       "types": "./dist/growing-byte-buffer.d.ts",
-      "import": "./dist/growing-byte-buffer.mjs",
       "default": "./dist/growing-byte-buffer.js"
     },
     "./windows-command-line": {
       "orca-source": "./src/windows-command-line.ts",
       "types": "./dist/windows-command-line.d.ts",
-      "import": "./dist/windows-command-line.mjs",
       "default": "./dist/windows-command-line.js"
     },
     "./windows-system-binary": {
       "orca-source": "./src/windows-system-binary.ts",
       "types": "./dist/windows-system-binary.d.ts",
-      "import": "./dist/windows-system-binary.mjs",
       "default": "./dist/windows-system-binary.js"
     },
     "./windows-cmd-shim-resolution": {
       "orca-source": "./src/windows-cmd-shim-resolution.ts",
       "types": "./dist/windows-cmd-shim-resolution.d.ts",
-      "import": "./dist/windows-cmd-shim-resolution.mjs",
       "default": "./dist/windows-cmd-shim-resolution.js"
     },
     "./posix-lsof-probe": {
       "orca-source": "./src/posix-lsof-probe.ts",
       "types": "./dist/posix-lsof-probe.d.ts",
-      "import": "./dist/posix-lsof-probe.mjs",
       "default": "./dist/posix-lsof-probe.js"
     },
     "./retryable-process-exit-proof": {
       "orca-source": "./src/retryable-process-exit-proof.ts",
       "types": "./dist/retryable-process-exit-proof.d.ts",
-      "import": "./dist/retryable-process-exit-proof.mjs",
       "default": "./dist/retryable-process-exit-proof.js"
     },
     "./cancel-process-acquisition": {
       "orca-source": "./src/cancel-process-acquisition.ts",
       "types": "./dist/cancel-process-acquisition.d.ts",
-      "import": "./dist/cancel-process-acquisition.mjs",
       "default": "./dist/cancel-process-acquisition.js"
     },
     "./close-process-registry": {
       "orca-source": "./src/close-process-registry.ts",
       "types": "./dist/close-process-registry.d.ts",
-      "import": "./dist/close-process-registry.mjs",
       "default": "./dist/close-process-registry.js"
     },
     "./child-termination-reporter": {
       "orca-source": "./src/child-termination-reporter.ts",
       "types": "./dist/child-termination-reporter.d.ts",
-      "import": "./dist/child-termination-reporter.mjs",
       "default": "./dist/child-termination-reporter.js"
     },
     "./wsl-distro-allowlist": {
       "orca-source": "./src/wsl-distro-allowlist.ts",
       "types": "./dist/wsl-distro-allowlist.d.ts",
-      "import": "./dist/wsl-distro-allowlist.mjs",
       "default": "./dist/wsl-distro-allowlist.js"
     },
     "./wsl-not-installed-latch": {
       "orca-source": "./src/wsl-not-installed-latch.ts",
       "types": "./dist/wsl-not-installed-latch.d.ts",
-      "import": "./dist/wsl-not-installed-latch.mjs",
       "default": "./dist/wsl-not-installed-latch.js"
     },
     "./posix-group-termination": {
       "orca-source": "./src/posix-group-termination.ts",
       "types": "./dist/posix-group-termination.d.ts",
-      "import": "./dist/posix-group-termination.mjs",
       "default": "./dist/posix-group-termination.js"
     }
   },
