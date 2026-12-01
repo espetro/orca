@@ -7,6 +7,7 @@ const {
   mkdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -294,7 +295,12 @@ function assembleMacTerminalHost({ appPath, nodeExecutable, nodeRuntimeIsland, i
   const resourcesDir = join(appPath, 'Contents', 'Resources')
   const daemonOut = join(resourcesDir, 'app.asar.unpacked', 'out')
   const nodePty = join(resourcesDir, 'node_modules', 'node-pty')
-  for (const required of [join(daemonOut, 'main', 'daemon-entry.js'), nodePty, nodeExecutable]) {
+  for (const required of [
+    join(daemonOut, 'main', 'daemon-entry.js'),
+    nodePty,
+    nodeExecutable,
+    ...(nodeRuntimeIsland ? [nodeRuntimeIsland] : [])
+  ]) {
     if (!existsSync(required)) {
       throw new Error(`[macos-terminal-host] missing ${required}`)
     }
@@ -305,9 +311,11 @@ function assembleMacTerminalHost({ appPath, nodeExecutable, nodeRuntimeIsland, i
   cpSync(nodeExecutable, paths.executable)
   chmodSync(paths.executable, 0o755)
   if (nodeRuntimeIsland) {
+    // codesign --strict rejects helper symlinks escaping the nested bundle; keep the bytes inside it.
     const islandTarget = join(dirname(paths.executable), 'daemon-entry.libnode')
     rmSync(islandTarget, { recursive: true, force: true })
-    symlinkSync(relative(dirname(paths.executable), nodeRuntimeIsland), islandTarget, 'dir')
+    renameSync(nodeRuntimeIsland, islandTarget)
+    symlinkSync(relative(dirname(nodeRuntimeIsland), islandTarget), nodeRuntimeIsland, 'dir')
   }
   // Strip local symbols before UUID rewrite/signing; keep global exports for N-API/node-pty.
   spawnChecked('/usr/bin/strip', ['-x', paths.executable])
