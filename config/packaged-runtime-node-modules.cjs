@@ -319,7 +319,11 @@ function verifyPackagedMainRuntimeDeps(resourcesDir, asar = require('@electron/a
   const missing = new Set()
   // Scan every emitted main chunk: shared bare imports can move out of entry files during bundling.
   for (const entry of entries) {
-    if (!PACKAGED_MAIN_SOURCE_RE.test(normalizeAsarEntryPath(entry))) {
+    const normalizedEntry = normalizeAsarEntryPath(entry)
+    if (
+      !PACKAGED_MAIN_SOURCE_RE.test(normalizedEntry) ||
+      normalizedEntry.startsWith('out/main/daemon-entry.libnode/')
+    ) {
       continue
     }
 

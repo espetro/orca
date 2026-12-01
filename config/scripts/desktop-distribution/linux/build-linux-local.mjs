@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'node:child_process'
-import { chmodSync, copyFileSync, cpSync, mkdirSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { existsSync } from 'node:fs'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 
 const SUPPORTED_ARCHES = new Set(['x64', 'arm64'])
 
@@ -32,7 +31,11 @@ export function stageScriptcLinuxArtifacts({
   }
   const staged = []
   const daemonSource = environment.ORCA_SCRIPTC_DAEMON ?? '/tmp/daemon-entry'
-  const daemonTarget = resolve(cwd, 'out/main/daemon-entry')
+  const stagingDir = resolve(cwd, 'out/native/scriptc-daemon')
+  const daemonTarget = join(stagingDir, 'daemon-entry')
+  rmSync(resolve(cwd, 'out/main/daemon-entry'), { force: true })
+  rmSync(resolve(cwd, 'out/main/daemon-entry.libnode'), { recursive: true, force: true })
+  rmSync(stagingDir, { recursive: true, force: true })
   mkdirSync(dirname(daemonTarget), { recursive: true })
   copyFileSync(daemonSource, daemonTarget)
   chmodSync(daemonTarget, 0o755)

@@ -182,12 +182,23 @@ const emojiShortcodeDatasetResource = {
 }
 // The native dependency rebuild runs after beforePack and replaces node-pty/build.
 const journalFileLockBuildDir = 'native/journal-file-lock/.build'
+const scriptcDaemonExtraResources = existsSync(
+  join(__dirname, '..', 'out/native/scriptc-daemon/daemon-entry')
+)
+  ? [
+      {
+        from: 'out/native/scriptc-daemon',
+        to: 'scriptc-daemon'
+      }
+    ]
+  : []
 const commonExtraResources = [
   {
     from: `${journalFileLockBuildDir}/\${arch}`,
     to: 'bin',
     filter: ['journal-file-lock', 'journal-file-lock.exe']
   },
+  ...scriptcDaemonExtraResources,
   relayExtraResource,
   orcadTemplateExtraResource,
   orcadTemplateNodeModulesExtraResource,

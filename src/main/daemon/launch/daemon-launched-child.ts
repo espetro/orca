@@ -8,15 +8,17 @@ import {
   type DaemonChildSpawnOptions
 } from './daemon-launched-child-spawn'
 import { parseDaemonReadyIdentity } from '../endpoint/identity/daemon-ready-identity'
-import { readDirectDaemonReadyIdentity } from './daemon-direct-ready-identity'
+import type { readDirectDaemonReadyIdentity } from './daemon-direct-ready-identity'
+import { watchDirectDaemonReadyIdentity } from './daemon-direct-ready-watch'
+import { terminateLaunchedDaemonChild } from './daemon-launched-child-termination'
+
 import { unlinkOwnedDaemonPidFile } from './daemon-spawner'
-import { childProcessHasExited } from '@orca/process-host/process-tree-termination'
 import { watchLaunchedDaemonExit } from './daemon-exit-record'
+
+export { terminateLaunchedDaemonChild } from './daemon-launched-child-termination'
 
 /** Default readiness IPC budget; callers may allow longer. */
 export const DAEMON_CHILD_STARTUP_TIMEOUT_MS = 10_000
-const DAEMON_CHILD_TERMINATION_GRACE_MS = 5_000
-const DAEMON_CHILD_FORCE_EXIT_WAIT_MS = 1_000
 const STARTUP_STDERR_MAX_BYTES = 8192
 
 export class DaemonEndpointUnavailableError extends Error {
@@ -133,15 +135,13 @@ async function launchDaemonChildAttempt(
   const directDaemonEntry = !options.forkEntryPath.endsWith('.js')
   const startupSignal = new Promise<void>((resolve, reject) => {
     let timer: ReturnType<typeof setTimeout> | undefined
-    let readinessPoll: ReturnType<typeof setInterval> | undefined
+    let readinessWatcher: { close(): void } | undefined
     let settled = false
     function cleanupStartupListeners(): void {
       if (timer) {
         clearTimeout(timer)
       }
-      if (readinessPoll) {
-        clearInterval(readinessPoll)
-      }
+      readinessWatcher?.close()
       child.removeListener('message', onReadyMessage)
       child.removeListener('error', onStartupError)
       child.removeListener('exit', onStartupExit)
@@ -243,13 +243,7 @@ async function launchDaemonChildAttempt(
     child.on('exit', onStartupExit)
     if (directDaemonEntry) {
       // scriptc: a direct native daemon has no readiness IPC; its pid artifact is published only after endpoint ownership.
-      readinessPoll = setInterval(() => {
-        const identity = readDirectDaemonReadyIdentity(options)
-        if (identity) {
-          ready(identity)
-        }
-      }, 25)
-      readinessPoll.unref?.()
+      readinessWatcher = watchDirectDaemonReadyIdentity(options, ready, onStartupError)
     }
   })
 
@@ -265,70 +259,4 @@ async function launchDaemonChildAttempt(
     throw new Error('Daemon readiness identity is incomplete')
   }
   return { child, identity: launchedIdentity }
-}
-
-/** On failure, signal child.pid: systemd-run --scope execs the daemon in place, without an intermediate child. */
-export async function terminateLaunchedDaemonChild(child: ChildProcess): Promise<void> {
-  try {
-    if (childProcessHasExited(child)) {
-      return
-    }
-    await new Promise<void>((resolve, reject) => {
-      let gracefulTimer: ReturnType<typeof setTimeout>
-      let forcedTimer: ReturnType<typeof setTimeout> | undefined
-      let settled = false
-      const finish = (error?: unknown): void => {
-        if (settled) {
-          return
-        }
-        settled = true
-        clearTimeout(gracefulTimer)
-        if (forcedTimer) {
-          clearTimeout(forcedTimer)
-        }
-        child.removeListener('exit', onExit)
-        if (error) {
-          reject(error)
-        } else {
-          resolve()
-        }
-      }
-      const onExit = (): void => finish()
-      child.on('exit', onExit)
-      gracefulTimer = setTimeout(() => {
-        if (child.pid) {
-          try {
-            process.kill(child.pid, 'SIGKILL')
-          } catch (error) {
-            finish(isNoSuchProcessError(error) ? undefined : error)
-            return
-          }
-        }
-        if (!settled) {
-          forcedTimer = setTimeout(
-            () => finish(new Error('Daemon did not exit after SIGKILL')),
-            DAEMON_CHILD_FORCE_EXIT_WAIT_MS
-          )
-        }
-      }, DAEMON_CHILD_TERMINATION_GRACE_MS)
-      if (child.pid) {
-        try {
-          process.kill(child.pid, 'SIGTERM')
-        } catch (error) {
-          finish(isNoSuchProcessError(error) ? undefined : error)
-        }
-      } else {
-        finish()
-      }
-    })
-  } finally {
-    if (child.connected) {
-      child.disconnect()
-    }
-    child.unref()
-  }
-}
-
-function isNoSuchProcessError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ESRCH'
 }
