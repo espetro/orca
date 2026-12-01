@@ -77,7 +77,8 @@ jobs:
         run: |
           set -euo pipefail
           corepack enable
-          pnpm install --frozen-lockfile
+          pnpm install:release
+          pnpm -C mobile install --frozen-lockfile
           pnpm build:mobile-web
           pnpm build:orcad
           pnpm build:web
@@ -135,7 +136,6 @@ jobs:
           ORCA_MAC_BUILD_ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          pnpm install:release
           pnpm build:mac
 
       - name: Upload the Electron artifact
