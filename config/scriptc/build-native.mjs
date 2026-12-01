@@ -9,7 +9,7 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -59,6 +59,15 @@ function run(command, args, env = {}) {
   if (result.status !== 0) {
     process.exit(result.status ?? 1)
   }
+}
+
+// scriptc: fresh checkouts do not depend on @scriptc/node; make the workspace compiler-visible.
+const scriptcNodePackage = join(scriptcRepo, 'packages/node')
+const scriptcNodeLink = join(root, 'node_modules/@scriptc/node')
+if (!existsSync(scriptcNodeLink) && existsSync(scriptcNodePackage)) {
+  rmSync(scriptcNodeLink, { force: true })
+  mkdirSync(dirname(scriptcNodeLink), { recursive: true })
+  symlinkSync(scriptcNodePackage, scriptcNodeLink, 'dir')
 }
 
 if (selected.some((target) => target !== 'orcad-thin')) {
