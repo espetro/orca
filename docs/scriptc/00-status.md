@@ -32,7 +32,7 @@ scriptc wall time excludes the Orca TypeScript emission step.
 
 | Lane                                                   | Latest wall time | Target status |
 | ------------------------------------------------------ | ---------------: | ------------- |
-| unified backend/CLI/daemon runtime, warm release build |      13.6–15.5 s | under 5 min   |
+| unified backend/CLI/daemon runtime, warm release build |      13.4–15.5 s | under 5 min   |
 | legacy fully static daemon, warm small-edit rebuild    |          232.9 s | under 5 min   |
 | legacy fully static daemon, cold rebuild               |  about 304–318 s | under 10 min  |
 
@@ -47,18 +47,30 @@ The previous monolithic backend/native CLI approach cost about 45 minutes for ba
 
 ## Size, update, and throughput evidence
 
-Linux x64 headless release, unified runtime after package dedupe: 266 MB uncompressed / 93 MB compressed including the 85 MB web client. Excluding web, the gzip-compressed core is 69.52 MB versus 66.85 MB for the same-payload upstream Node baseline (1.040x); uncompressed core disk use is about 187 MB versus 182 MB (1.025x). The remaining gzip gap is dominated by the shared-library libnode build, not duplicated CLI or browser-driver payloads.
+Linux x64 headless release after libnode export hiding, compile-time visibility, `--gc-sections`, and the four-worker bridge:
 
-Linux x64 Electron AppImage, unified exact-pin Node 24.22.3 runtime: 272,903,905 bytes including the embedded blockmap, versus 274,842,875 bytes for upstream v1.4.284. Packaged verification passes the Ubuntu 20.04/glibc 2.31 probe, shared-node PTY probe, daemon-entry load check, plugin resources, and serve-payload checks.
+- Core payload excluding the web client: gzip 61,363,150 bytes versus 66,846,787 for the same-payload upstream Node baseline (0.918x); zstd 47,990,055 versus 50,636,471 bytes (0.948x). Core artifact size now beats baseline.
+- Full headless archive including the 85 MB uncompressed web client: gzip 88,662,938 bytes; zstd 68,805,071 bytes. This is the user-runnable web/CLI artifact, not an apples-to-apples server-core comparison.
+- Electron AppImage: 265,653,769 bytes including the embedded blockmap versus 274,842,875 bytes for upstream v1.4.284 (0.967x). Unpacked disk use is about 719 MB versus about 757 MB upstream. Packaged verification passes the Ubuntu 20.04/glibc 2.31 probe, shared-node PTY probe, daemon-entry load check, plugin resources, and serve-payload checks; a launch smoke starts the packaged scriptc daemon successfully.
 
-Differential update evidence is promising but not yet an apples-to-apples product claim. The final scriptc transition build reuses 96.78% of blockmap content, an estimated 8.79 MB download. Two real upstream Linux release transitions measure 44.71 MB for v1.4.282→v1.4.283 (83.71% reuse) and 42.34 MB for v1.4.283→v1.4.284 (84.58% reuse). The scriptc pair is not the same source delta, so this proves the layout can produce small content-defined updates, not that every scriptc update will be 5x smaller.
+Update evidence is the main adversarial caveat. The pre-hidden-to-hidden scriptc transition reused 77.84% of blockmap content, an estimated 56.07 MB download, because the libnode bytes changed. Migrating directly from upstream v1.4.284 to the scriptc hidden build reuses 69.82%, an estimated 76.37 MB download. Real upstream Linux transitions measure 42.63 MB for v1.4.282→v1.4.283 and 40.38 MB for v1.4.283→v1.4.284. Therefore the update-size objective is not yet proven: a steady hidden-to-hidden pair has not been measured, and compressed-SquashFS byte positioning can defeat reuse even when large inputs are unchanged.
 
-Five-repetition interleaved sustained benchmark, zero request errors: startup time ratio 0.616x Node; connect concurrent throughput ratio 0.999x and p95 ratio 0.978x; persistent sequential throughput ratio 1.052x; persistent concurrent throughput ratio 1.007x and p95 ratio 0.999x. Connect-per-request sequential remains the residual regression: native median 2152.77 req/s and p95 0.725 ms versus Node 2403 req/s and p95 0.589 ms. One of five native repetitions degraded severely across all lanes without request errors; host telemetry did not identify a deterministic runtime cause, so broad production claims remain qualified.
+Latest three-repetition interleaved same-code sustained benchmark after structural CLI projection reuse, zero request errors. Native/Node ratios below 1 mean lower throughput; p95 ratios above 1 mean worse tail latency:
+
+| Lane                           | Throughput ratio | p95 ratio |
+| ------------------------------ | ---------------: | --------: |
+| connect-per-request sequential |           0.990x |    1.045x |
+| connect-per-request concurrent |           1.021x |    1.033x |
+| persistent sequential          |           0.965x |    1.275x |
+| persistent concurrent          |           0.854x |    1.119x |
+
+Cold startup remains faster at 0.733x Node time. These lanes are still noisy on this VM, but persistent-concurrent throughput is the clearest remaining regression. Adversarial isolation has narrowed the cause: a minimal Unix-socket echo server running inside the scriptc embedded runtime matches pinned Node at about 125–127k requests/s, so the hosted-loop integration is not intrinsically slow for simple network I/O. The same JSON-heavy workload is consistently about 8–11% slower in both raw shared `libnode` and embedded `/tmp/orca-node` than in the official static Node executable. Orca's status responses are byte-length identical across modes, and direct hosted-loop/GC instrumentation accounts for less than 1% of CPU. The leading remaining intrinsic cost is therefore shared-library/PIC codegen in libnode rather than Orca payload shape or scriptc event-loop dispatch; the exact mechanism is still unproven.
 
 ## Remaining gaps
 
-- Headless gzip core size is 1.040x baseline; strict gzip parity needs either further libnode link-size reduction or about 2 MB of additional payload reduction. The Electron artifact is already smaller than baseline.
-- Connect-per-request sequential throughput/p95 remains below strict parity even though persistent transport and concurrent lanes are at or near parity.
+- Linux headless core gzip/zstd and Electron compressed/uncompressed artifact sizes now beat their same-payload Linux baselines, but update payload size is not yet at a proven steady-state advantage and the measured migration update is worse than upstream release-to-release updates.
+- Throughput/p95 are not yet at strict baseline parity: connect lanes hover around parity within noise, while persistent-concurrent throughput is the clearest remaining regression. The leading intrinsic suspect is shared-libnode PIC/codegen overhead; closing it likely requires either build/link-level mitigation or moving enough hot work out of the embedded island to offset it.
+- One AppImage launch smoke starts the packaged scriptc daemon, but renderer startup logs a `legacy-worker-renderer-recovery` chunk resolution error; whether that is a pre-existing packaging issue or a user-visible regression needs triage before calling the Electron preview production-ready.
 - macOS scriptc libnode pack definitions and workflow lanes exist for x64/arm64, but the current public development packs predate the exact Node 24.22.3 pin and the exact-pin workflow builds were still pending/in progress when Linux evidence was produced; macOS artifacts, updates, and performance are therefore unproven rather than impossible.
 - scriptc itself has a win32 x64 native runtime/toolchain target, but no win32 shared-libnode package or Windows bridge pack exists. Orca’s package-island architecture cannot be reproduced on Windows without upstream Windows libnode/bridge work, so Windows artifacts, updates, PTY behavior, and performance are impossible to validate in the current architecture.
 - Actual interactive terminal creation beyond the daemon PTY health probe is not yet proven end-to-end.

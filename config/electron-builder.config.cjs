@@ -326,6 +326,8 @@ module.exports = {
     '!out/*.AppImage',
     '!out/*.tar.gz',
     '!out/*.tar.gz.sha256',
+    '!out/*.tar.zst',
+    '!out/*.tar.zst.sha256',
     '!.build{,/**/*}',
     // Worktree-local build, typecheck, test, and lint caches are development inputs.
     '!.cache{,/**/*}',

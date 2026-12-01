@@ -7,21 +7,63 @@ import { MACHINE_NAME_PUBLISH_WAIT_MS } from '../../../hosts/platform-probe/runt
 import { markCacheableRpcResult } from '../../responses/rpc-response-serialization'
 
 const fullStatusCache = new WeakMap<object, { value: Promise<unknown> }>()
-const cliProjectionCache = new WeakMap<object, Map<string, unknown>>()
-const capabilityArrayIds = new WeakMap<object, number>()
-let nextCapabilityArrayId = 0
 
-function capabilityArrayId(capabilities: unknown): string {
-  if (typeof capabilities !== 'object' || capabilities === null) {
-    return 'none'
+type CliProjectionCacheEntry = {
+  runtimeId: unknown
+  graphStatus: unknown
+  authoritativeWindowId: unknown
+  desktopWindowStatus: unknown
+  degradations: unknown
+  remoteControl: unknown
+  appVersion: unknown
+  remoteUpdateSupport: unknown
+  capabilities: unknown
+  projection: unknown
+}
+
+const cliProjectionCache = new WeakMap<object, CliProjectionCacheEntry[]>()
+
+function jsonValuesEqual(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) {
+    return true
   }
-  let id = capabilityArrayIds.get(capabilities)
-  if (id === undefined) {
-    nextCapabilityArrayId += 1
-    id = nextCapabilityArrayId
-    capabilityArrayIds.set(capabilities, id)
+  if (typeof left !== 'object' || left === null || typeof right !== 'object' || right === null) {
+    return false
   }
-  return `a${id}`
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((value, index) => jsonValuesEqual(value, right[index]))
+    )
+  }
+  const leftEntries = Object.entries(left)
+  const rightEntries = Object.entries(right)
+  return (
+    leftEntries.length === rightEntries.length &&
+    leftEntries.every(([key, value]) => {
+      const rightEntry = rightEntries.find(([rightKey]) => rightKey === key)
+      return rightEntry !== undefined && jsonValuesEqual(value, rightEntry[1])
+    })
+  )
+}
+
+function sameCliProjection(
+  entry: CliProjectionCacheEntry,
+  status: Omit<CliProjectionCacheEntry, 'projection'>
+) {
+  return (
+    entry.capabilities === status.capabilities &&
+    jsonValuesEqual(entry.runtimeId, status.runtimeId) &&
+    jsonValuesEqual(entry.graphStatus, status.graphStatus) &&
+    jsonValuesEqual(entry.authoritativeWindowId, status.authoritativeWindowId) &&
+    jsonValuesEqual(entry.desktopWindowStatus, status.desktopWindowStatus) &&
+    jsonValuesEqual(entry.degradations, status.degradations) &&
+    jsonValuesEqual(entry.remoteControl, status.remoteControl) &&
+    jsonValuesEqual(entry.appVersion, status.appVersion) &&
+    jsonValuesEqual(entry.remoteUpdateSupport, status.remoteUpdateSupport)
+  )
 }
 
 export const STATUS_METHODS = [
@@ -40,26 +82,29 @@ export const STATUS_METHODS = [
           remoteUpdateSupport: Awaited<ReturnType<typeof getRemoteServerUpdaterSnapshot>>['support']
         }
       ) => {
-        // Every included scalar/small object is part of the key; the large frozen capabilities
-        // array is keyed by identity. Reuse is exact, not time-based.
-        const projectionKey = `${JSON.stringify([
-          status.runtimeId,
-          status.graphStatus,
-          status.authoritativeWindowId,
-          status.desktopWindowStatus,
-          status.degradations,
-          status.remoteControl,
-          status.appVersion,
-          status.remoteUpdateSupport
-        ])}|${capabilityArrayId(status.capabilities)}`
+        // scriptc: structural comparison avoids allocating and hashing a large cache key on every
+        // probe; the large frozen capabilities array still compares by identity. Reuse is exact, not time-based.
+        const cacheInput = {
+          runtimeId: status.runtimeId,
+          graphStatus: status.graphStatus,
+          authoritativeWindowId: status.authoritativeWindowId,
+          desktopWindowStatus: status.desktopWindowStatus,
+          degradations: status.degradations,
+          remoteControl: status.remoteControl,
+          appVersion: status.appVersion,
+          remoteUpdateSupport: status.remoteUpdateSupport,
+          capabilities: status.capabilities
+        }
         let runtimeProjections = cliProjectionCache.get(runtime)
         if (!runtimeProjections) {
-          runtimeProjections = new Map()
+          runtimeProjections = []
           cliProjectionCache.set(runtime, runtimeProjections)
         }
-        const cachedProjection = runtimeProjections.get(projectionKey)
+        const cachedProjection = runtimeProjections.find((entry) =>
+          sameCliProjection(entry, cacheInput)
+        )
         if (cachedProjection) {
-          return cachedProjection
+          return cachedProjection.projection
         }
         const projection = markCacheableRpcResult({
           runtimeId: status.runtimeId,
@@ -72,10 +117,10 @@ export const STATUS_METHODS = [
           appVersion: status.appVersion,
           remoteUpdateSupport: status.remoteUpdateSupport
         })
-        if (runtimeProjections.size >= 32) {
-          runtimeProjections.clear()
+        runtimeProjections.unshift({ ...cacheInput, projection })
+        if (runtimeProjections.length > 32) {
+          runtimeProjections.length = 32
         }
-        runtimeProjections.set(projectionKey, projection)
         return projection
       }
       if (params.view === 'cli') {

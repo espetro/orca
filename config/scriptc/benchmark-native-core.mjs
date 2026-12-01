@@ -20,10 +20,23 @@ const persistentConcurrentRequests = Number(
 )
 const concurrency = Number(process.env.ORCA_BENCH_CONCURRENCY ?? 10)
 const nodeRuntime = process.env.ORCA_BENCH_NATIVE_NODE_RUNTIME ?? '/tmp/orca-node'
+const nodeExecutable = process.env.ORCA_BENCH_NODE_EXECUTABLE ?? process.execPath
 const warmupRequests = Number(process.env.ORCA_BENCH_WARMUP_REQUESTS ?? 10)
 const settleMs = Number(process.env.ORCA_BENCH_SETTLE_MS ?? 3000)
 const repetitions = Number(process.env.ORCA_BENCH_REPETITIONS ?? 1)
+const serverCpus = process.env.ORCA_BENCH_SERVER_CPUS
 const { getCliStatus } = await import(join(root, 'out-esm/src/cli/runtime/status/status.js'))
+
+function withServerAffinity(spec) {
+  if (!serverCpus || process.platform !== 'linux') {
+    return spec
+  }
+  return {
+    command: 'taskset',
+    args: ['-c', serverCpus, spec.command, ...spec.args],
+    env: spec.env
+  }
+}
 
 function commandFor(kind, userData) {
   if (kind === 'native') {
@@ -38,14 +51,14 @@ function commandFor(kind, userData) {
     }
   }
   return {
-    command: process.execPath,
+    command: nodeExecutable,
     args: [nodeBackend, '--json'],
-    env: { ORCA_USER_DATA: userData, ORCA_NODE_RUNTIME: process.execPath, ORCA_SCRIPTC_DAEMON: '' }
+    env: { ORCA_USER_DATA: userData, ORCA_NODE_RUNTIME: nodeExecutable, ORCA_SCRIPTC_DAEMON: '' }
   }
 }
 
 function startBackend(kind, userData, timeoutMs = 15_000) {
-  const spec = commandFor(kind, userData)
+  const spec = withServerAffinity(commandFor(kind, userData))
   const started = performance.now()
   const child = spawn(spec.command, spec.args, {
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -362,10 +375,12 @@ const result = {
     concurrency,
     nodeBackend,
     nativeBackend,
+    nodeExecutable,
     order,
     warmupRequests,
     settleMs,
     repetitions,
+    serverCpus,
     alternatesOrder: repetitions > 1
   },
   ...measurements
