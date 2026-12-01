@@ -16,10 +16,23 @@ const root = resolve(import.meta.dirname, '../..')
 const scriptcRepo = process.env.SCRIPTC_REPO ?? resolve(root, '../scriptc')
 const node = process.execPath
 const pnpm = process.env.PNPM ?? 'pnpm'
-const libnodeTarget =
-  process.platform === 'darwin'
-    ? `darwin-${process.arch}`
-    : `${process.platform}-${process.arch}-gnu`
+function resolveLibnodeTarget(environment, platform, arch) {
+  const requested = environment.SCRIPTC_TARGET ?? ''
+  const targetArch =
+    requested === ''
+      ? arch
+      : requested.startsWith('x86_64')
+        ? 'x64'
+        : requested.startsWith('arm64') || requested.startsWith('aarch64')
+          ? 'arm64'
+          : arch
+  const targetPlatform =
+    requested.includes('macos') || requested.includes('apple') ? 'darwin' : platform
+  return targetPlatform === 'darwin'
+    ? `darwin-${targetArch}`
+    : `${targetPlatform}-${targetArch}-gnu`
+}
+const libnodeTarget = resolveLibnodeTarget(process.env, process.platform, process.arch)
 const libnode =
   process.env.SCRIPTC_LIBNODE ?? join(scriptcRepo, `packages/libnode-${libnodeTarget}`)
 const targets = process.argv.slice(2)
