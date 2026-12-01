@@ -328,12 +328,14 @@ module.exports = {
     '!out/node-runtime-cache{,/**/*}',
     // scriptc build outputs ship through extraResources or external releases, never inside app.asar.
     '!out/native{,/**/*}',
-    '!out/scriptc-native-linux-x64{,/**/*}',
+    '!out/scriptc-native-*{,/**/*}',
     '!out-esm{,/**/*}',
     '!out-daemon-esm{,/**/*}',
     '!out-orcad-esm{,/**/*}',
     '!out-scriptc-orcad-bundle{,/**/*}',
     '!config{,/**/*}',
+    // A nested scriptc compiler checkout is a CI build input, never application code.
+    '!scriptc{,/**/*}',
     // Cloud services deploy separately; their sources are not desktop runtime resources.
     '!cloud{,/**/*}',
     // Release archives and other build staging are not runtime resources.
