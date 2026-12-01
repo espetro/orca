@@ -25,6 +25,14 @@ export function createLocalBuildVersion(baseVersion, timestamp, commit) {
   return baseVersion.includes('-') ? `${baseVersion}.${suffix}` : `${baseVersion}-${suffix}`
 }
 
+function resolveScriptcMacArch(environment) {
+  const arch = environment.ORCA_MAC_BUILD_ARCH ?? process.arch
+  if (!['x64', 'arm64'].includes(arch)) {
+    throw new Error(`Unsupported macOS scriptc build architecture: ${arch}`)
+  }
+  return arch
+}
+
 /** Stage optional scriptc-native daemon artifacts immediately before packaging; out/ is rebuilt earlier. */
 export function stageScriptcMacArtifacts({
   environment = process.env,
@@ -34,7 +42,7 @@ export function stageScriptcMacArtifacts({
     return []
   }
   const daemonSource = environment.ORCA_SCRIPTC_DAEMON ?? '/tmp/daemon-entry'
-  const stagingDir = resolve(cwd, 'out/native/scriptc-daemon')
+  const stagingDir = resolve(cwd, `out/native/scriptc-daemon-${resolveScriptcMacArch(environment)}`)
   const daemonTarget = join(stagingDir, 'daemon-entry')
   rmSync(resolve(cwd, 'out/main/daemon-entry'), { force: true })
   rmSync(resolve(cwd, 'out/main/daemon-entry.libnode'), { recursive: true, force: true })
@@ -66,10 +74,10 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
   const identity = getLocalBuildIdentity()
   console.log(`[build:mac] local update version ${identity.version}`)
   stageScriptcMacArtifacts()
-  const nativeArch = process.env.ORCA_MAC_BUILD_ARCH ?? process.arch
-  if (process.env.ORCA_SCRIPTC_NATIVE_RELEASE === '1' && !['x64', 'arm64'].includes(nativeArch)) {
-    throw new Error(`Unsupported macOS scriptc build architecture: ${nativeArch}`)
-  }
+  const nativeArch =
+    process.env.ORCA_SCRIPTC_NATIVE_RELEASE === '1'
+      ? resolveScriptcMacArch(process.env)
+      : process.arch
   const archArgs = process.env.ORCA_SCRIPTC_NATIVE_RELEASE === '1' ? [`--${nativeArch}`] : []
   execFileSync(
     process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',

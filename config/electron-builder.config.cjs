@@ -190,16 +190,25 @@ const emojiShortcodeDatasetResource = {
 }
 // The native dependency rebuild runs after beforePack and replaces node-pty/build.
 const journalFileLockBuildDir = 'native/journal-file-lock/.build'
-const scriptcDaemonExtraResources = existsSync(
-  join(__dirname, '..', 'out/native/scriptc-daemon/daemon-entry')
+const macScriptcDaemonStaged = ['x64', 'arm64'].some((arch) =>
+  existsSync(join(__dirname, '..', `out/native/scriptc-daemon-${arch}/daemon-entry`))
 )
-  ? [
-      {
-        from: 'out/native/scriptc-daemon',
-        to: 'scriptc-daemon'
-      }
-    ]
-  : []
+const scriptcDaemonExtraResources =
+  process.platform === 'darwin' && macScriptcDaemonStaged
+    ? [
+        {
+          from: 'out/native/scriptc-daemon-${arch}',
+          to: 'scriptc-daemon'
+        }
+      ]
+    : existsSync(join(__dirname, '..', 'out/native/scriptc-daemon/daemon-entry'))
+      ? [
+          {
+            from: 'out/native/scriptc-daemon',
+            to: 'scriptc-daemon'
+          }
+        ]
+      : []
 const commonExtraResources = [
   {
     from: `${journalFileLockBuildDir}/\${arch}`,
