@@ -1,8 +1,50 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'node:child_process'
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import {
+  chmodSync,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync
+} from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
+
+const require = createRequire(import.meta.url)
+const {
+  ELF_MACHINE_BY_ARCH,
+  readElfMachine
+} = require('../../native-build/linux/verify-linux-glibc-floor.cjs')
+
+function pruneForeignArchLinuxBinaries(rootDir, arch) {
+  const expectedMachine = ELF_MACHINE_BY_ARCH[arch]
+  if (expectedMachine === undefined || !existsSync(rootDir)) {
+    return
+  }
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name)
+      if (entry.isSymbolicLink()) {
+        continue
+      }
+      if (entry.isDirectory()) {
+        walk(fullPath)
+        continue
+      }
+      if (!entry.isFile()) {
+        continue
+      }
+      const machine = readElfMachine(fullPath)
+      if (machine !== null && machine !== expectedMachine) {
+        rmSync(fullPath, { force: true })
+      }
+    }
+  }
+  walk(rootDir)
+}
 
 const SUPPORTED_ARCHES = new Set(['x64', 'arm64'])
 
@@ -44,6 +86,10 @@ export function stageScriptcLinuxArtifacts({
   const daemonIslandTarget = `${daemonTarget}.libnode`
   if (existsSync(daemonIslandSource)) {
     cpSync(daemonIslandSource, daemonIslandTarget, { recursive: true, verbatimSymlinks: true })
+    pruneForeignArchLinuxBinaries(
+      daemonIslandTarget,
+      resolveLinuxBuildArch({ requestedArch: environment.ORCA_LINUX_BUILD_ARCH })
+    )
     staged.push(daemonIslandTarget)
   }
   return staged

@@ -65,4 +65,6 @@ if (runs.length === 2) {
 }
 result.ok = runs.every((run) => run.ok) && result.parity !== false
 console.log(JSON.stringify(result, null, 2))
-if (!result.ok) process.exit(1)
+if (!result.ok) {
+  process.exit(1)
+}

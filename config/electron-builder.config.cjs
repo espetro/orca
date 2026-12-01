@@ -312,6 +312,13 @@ module.exports = {
     // Why: the pinned Node a local orcad build references (~120 MB) and its download cache.
     '!out/runtimes{,/**/*}',
     '!out/node-runtime-cache{,/**/*}',
+    // scriptc build outputs ship through extraResources or external releases, never inside app.asar.
+    '!out/native{,/**/*}',
+    '!out/scriptc-native-linux-x64{,/**/*}',
+    '!out-esm{,/**/*}',
+    '!out-daemon-esm{,/**/*}',
+    '!out-orcad-esm{,/**/*}',
+    '!out-scriptc-orcad-bundle{,/**/*}',
     '!config{,/**/*}',
     // Cloud services deploy separately; their sources are not desktop runtime resources.
     '!cloud{,/**/*}',

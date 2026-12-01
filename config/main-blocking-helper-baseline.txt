@@ -408,7 +408,7 @@
 7 src/main/daemon/launch/daemon-generation-liveness.ts
 3 src/main/daemon/launch/daemon-launch-paths.ts
 1 src/main/daemon/launch/daemon-launched-child-spawn.ts
-9 src/main/daemon/launch/daemon-launched-child.ts # why: daemon launch is one-shot startup process supervision; the direct native daemon readiness probe reuses the same synchronous artifact checks
+8 src/main/daemon/launch/daemon-launched-child.ts # why: daemon launch is one-shot startup process supervision; the direct native daemon readiness probe reuses the same synchronous artifact checks
 19 src/main/daemon/launch/daemon-out-of-process-launcher.ts
 5 src/main/daemon/launch/daemon-protocol-cleanup.ts
 13 src/main/daemon/launch/daemon-replacement-preflight.ts
@@ -904,6 +904,7 @@
 2 src/main/orcad/native-runtime/node-pty-precondition.ts
 3 src/main/orcad/native-runtime/orcad-native-preflight.ts
 9 src/main/orcad/native-runtime/orcad-runtime-native-preflight.ts
+6 src/main/orcad/native-thin/native-thin-orcad.ts # why: thin native proof server performs only one-shot startup metadata/socket preparation
 1 src/main/orcad/orcad-connector.ts
 2 src/main/orcad/profile-state/orcad-host-identity-reset.ts
 3 src/main/orcad/profile-state/orcad-profile-state-startup.ts
@@ -1556,4 +1557,3 @@
 13 src/shared/shell/command-resolution/node-cli-command-resolution.ts
 1 src/shared/shell/command-resolution/nvm-version-directories.ts
 1 src/shared/shell/launch/startup-command-staging.ts
-6 src/main/orcad/native-thin/native-thin-orcad.ts # why: thin native proof server performs only one-shot startup metadata/socket preparation

@@ -7,8 +7,10 @@ import {
   spawnDaemonChildProcess,
   type DaemonChildSpawnOptions
 } from './daemon-launched-child-spawn'
-import { parseDaemonReadyIdentity } from '../endpoint/identity/daemon-ready-identity'
-import type { readDirectDaemonReadyIdentity } from './daemon-direct-ready-identity'
+import {
+  parseDaemonReadyIdentity,
+  type DaemonReadyIdentity
+} from '../endpoint/identity/daemon-ready-identity'
 import { watchDirectDaemonReadyIdentity } from './daemon-direct-ready-watch'
 import { terminateLaunchedDaemonChild } from './daemon-launched-child-termination'
 
@@ -33,7 +35,7 @@ export class DaemonEndpointUnavailableError extends Error {
 /** Startup cleanup failed; the child may still be alive. */
 class DaemonStartupCleanupError extends AggregateError {}
 
-type DirectDaemonReadyIdentity = NonNullable<ReturnType<typeof readDirectDaemonReadyIdentity>>
+type DirectDaemonReadyIdentity = DaemonReadyIdentity
 
 export type LaunchedDaemonChild = {
   child: ChildProcess
