@@ -1,9 +1,80 @@
 // Loaded inside the scriptc Node island; the production bundle keeps Orca's backend out of the static graph.
 import { createRequire } from 'node:module'
+import { join } from 'node:path'
 
-export async function start(args) {
-  const serverPath = new URL('./orcad-server.js', import.meta.url).pathname
-  process.argv = [process.argv[0] ?? 'node', serverPath, ...args]
-  createRequire(import.meta.url)('./orcad-server.js')
+const requireHere = createRequire(import.meta.url)
+
+function writeProcessArgv(scriptName, args) {
+  process.argv = [
+    process.argv[0] ?? 'node',
+    scriptName.includes('/') || /^[A-Za-z]:[\\/]/.test(scriptName)
+      ? scriptName
+      : new URL(`./${scriptName}`, import.meta.url).pathname,
+    ...args
+  ]
+}
+
+function waitForEmbeddedExit() {
+  return new Promise((resolve) => process.once('beforeExit', resolve))
+}
+
+function takeNodeScript(args) {
+  if (args[0] === '--') {
+    return { scriptPath: args[1], scriptArgs: args.slice(2), nodeArgs: [] }
+  }
+  const scriptIndex = args.findIndex((arg) => !arg.startsWith('-'))
+  if (scriptIndex === -1) {
+    return { scriptPath: undefined, scriptArgs: [], nodeArgs: args }
+  }
+  return {
+    scriptPath: args[scriptIndex],
+    scriptArgs: args.slice(scriptIndex + 1),
+    nodeArgs: args.slice(0, scriptIndex)
+  }
+}
+
+export async function startServer(args) {
+  writeProcessArgv('orcad-server.js', args)
+  requireHere('./orcad-server.js')
   return { started: true }
+}
+
+export async function startDaemon(args) {
+  writeProcessArgv('daemon-entry.js', args)
+  requireHere('./daemon-entry.js')
+  return { started: true }
+}
+
+export async function startCli(args) {
+  writeProcessArgv('scriptc-cli.js', args)
+  await requireHere('./scriptc-cli.js').completion
+  return { exitCode: typeof process.exitCode === 'number' ? process.exitCode : 0 }
+}
+
+export async function startNodeScript(args) {
+  if (args[0] === '-e' || args[0] === '--eval') {
+    const source = args[1] ?? ''
+    process.argv = [process.argv[0] ?? 'node', '[eval]', ...args.slice(2)]
+    const evalRequire = createRequire(join(process.cwd(), 'orca-node-eval.js'))
+    const evaluate = new Function(
+      'require',
+      'process',
+      'console',
+      '__filename',
+      '__dirname',
+      source
+    )
+    evaluate(evalRequire, process, console, '[eval]', process.cwd())
+    await waitForEmbeddedExit()
+    return { exitCode: typeof process.exitCode === 'number' ? process.exitCode : 0 }
+  }
+  const { scriptPath, scriptArgs } = takeNodeScript(args)
+  if (!scriptPath) {
+    console.error('orca scriptc node shim requires a script path or -e source')
+    return { exitCode: 1 }
+  }
+  writeProcessArgv(scriptPath, scriptArgs)
+  requireHere(scriptPath)
+  await waitForEmbeddedExit()
+  return { exitCode: typeof process.exitCode === 'number' ? process.exitCode : 0 }
 }

@@ -118,6 +118,8 @@ export function spawnDaemonChildProcess(
     if (executableDaemonEntry) {
       return spawnProcess({
         ...childOptions,
+        // scriptc: direct executables use artifact readiness; an inherited IPC fd falsely selects fork readiness.
+        stdio: ['ignore', 'ignore', 'pipe'],
         program: forkEntryPath,
         args: scriptArgs,
         env: daemonEnv

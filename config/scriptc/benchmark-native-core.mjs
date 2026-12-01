@@ -12,6 +12,7 @@ const sequentialRequests = Number(process.env.ORCA_BENCH_SEQUENTIAL_REQUESTS ?? 
 const concurrentRequests = Number(process.env.ORCA_BENCH_CONCURRENT_REQUESTS ?? 200)
 const concurrency = Number(process.env.ORCA_BENCH_CONCURRENCY ?? 10)
 const nodeRuntime = process.env.ORCA_NODE_RUNTIME ?? process.execPath
+const warmupRequests = Number(process.env.ORCA_BENCH_WARMUP_REQUESTS ?? 10)
 const { getCliStatus } = await import(join(root, 'out-esm/cli/runtime/status/status.js'))
 
 function commandFor(kind, userData) {
@@ -29,7 +30,7 @@ function commandFor(kind, userData) {
   return {
     command: process.execPath,
     args: [nodeBackend, '--json'],
-    env: { ORCA_USER_DATA: userData }
+    env: { ORCA_USER_DATA: userData, ORCA_NODE_RUNTIME: process.execPath, ORCA_SCRIPTC_DAEMON: '' }
   }
 }
 
@@ -106,7 +107,7 @@ function summarizeLatencies(latencies, errors, wallMs) {
 async function measureSustained(kind, userData) {
   const server = await startBackend(kind, userData)
   try {
-    for (let index = 0; index < 10; index += 1) {
+    for (let index = 0; index < warmupRequests; index += 1) {
       await getCliStatus(userData)
     }
     const latencies = []
@@ -171,6 +172,14 @@ async function measureKind(kind) {
   }
 }
 
+const order = (process.env.ORCA_BENCH_ORDER ?? 'node,native')
+  .split(',')
+  .map((kind) => kind.trim())
+  .filter((kind) => kind === 'node' || kind === 'native')
+const measurements = {}
+for (const kind of order) {
+  measurements[kind] = await measureKind(kind)
+}
 const result = {
   generatedAt: new Date().toISOString(),
   configuration: {
@@ -179,10 +188,11 @@ const result = {
     concurrentRequests,
     concurrency,
     nodeBackend,
-    nativeBackend
+    nativeBackend,
+    order,
+    warmupRequests
   },
-  node: await measureKind('node'),
-  native: await measureKind('native')
+  ...measurements
 }
 result.comparison = {
   startupMeanRatioNativeOverNode: Number(

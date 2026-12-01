@@ -27,6 +27,11 @@ export function getDaemonHistoryDir(): string {
 }
 
 export function getDaemonEntryPath(): string {
+  // scriptc: headless native releases place the daemon outside the embedded island tree.
+  const scriptcOverride = process.env.ORCA_SCRIPTC_DAEMON
+  if (scriptcOverride && existsSync(scriptcOverride)) {
+    return scriptcOverride
+  }
   const appPath = getAppEnvironment().getAppPath()
   // Electron needs the unpacked script; packaged orcad has no asar to redirect.
   const basePath = appPath.includes('app.asar')

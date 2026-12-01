@@ -11,6 +11,8 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { build } from 'esbuild'
+import { ORCAD_BUNDLE_PLUGINS } from '../scripts/orcad-distribution/server-bundle/orcad-entry-build.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 const scriptcRepo = process.env.SCRIPTC_REPO ?? resolve(root, '../scriptc')
@@ -23,7 +25,10 @@ if (targets.length === 0) {
     'usage: node config/scriptc/build-native.mjs <cli|cli-static|daemon|daemon-static|orcad|orcad-thin|all> [more targets]'
   )
 }
-const selected = targets.includes('all') ? ['cli', 'daemon', 'orcad-thin', 'orcad-island'] : targets
+const selected = targets.includes('all') ? ['runtime'] : targets
+if (selected.includes('runtime') && selected.includes('daemon')) {
+  throw new Error('runtime and daemon both write /tmp/daemon-entry; build only one of them')
+}
 
 function syncExecutableModes(sourceDir, targetDir) {
   for (const entry of readdirSync(sourceDir, { withFileTypes: true })) {
@@ -51,6 +56,43 @@ function run(command, args, env = {}) {
   if (result.status !== 0) {
     process.exit(result.status ?? 1)
   }
+}
+
+async function buildScriptcCliBundle(outfile) {
+  await build({
+    stdin: {
+      contents: `
+const { main } = require('./src/cli/index.ts')
+const {
+  closeAdmittedEnvironmentStore,
+  useInlineEnvironmentStoreForCli
+} = require('./src/shared/remote-runtime/host-store/runtime-environment-store-execution.ts')
+module.exports.completion = (async () => {
+  try {
+    await main(process.argv.slice(2), undefined, (commandPath) => {
+      if (commandPath[0] !== 'serve') {
+        useInlineEnvironmentStoreForCli()
+      }
+    })
+  } finally {
+    await closeAdmittedEnvironmentStore()
+  }
+})()
+`,
+      resolveDir: root,
+      sourcefile: 'scriptc-cli-entry.js',
+      loader: 'js'
+    },
+    bundle: true,
+    platform: 'node',
+    target: 'node18',
+    format: 'cjs',
+    outfile,
+    plugins: ORCAD_BUNDLE_PLUGINS,
+    minify: true,
+    sourcemap: false,
+    logLevel: 'error'
+  })
 }
 
 if (selected.some((target) => target !== 'orcad-thin')) {
@@ -147,7 +189,7 @@ if (selected.includes('daemon')) {
   symlinkSync('../../out-daemon-esm', link, process.platform === 'win32' ? 'junction' : 'dir')
 }
 
-if (selected.includes('orcad-bundle-island')) {
+if (selected.includes('orcad-bundle-island') || selected.includes('runtime')) {
   const bundledBackendRoot = join(root, 'out-scriptc-orcad-bundle')
   rmSync(bundledBackendRoot, { recursive: true, force: true })
   cpSync(join(root, 'out/orcad'), bundledBackendRoot, { recursive: true, verbatimSymlinks: true })
@@ -158,7 +200,12 @@ if (selected.includes('orcad-bundle-island')) {
     join(root, 'config/scriptc/orcad-bundle-island-host.mjs'),
     join(bundledBackendRoot, 'island-host.mjs')
   )
-  if (existsSync('/tmp/daemon-entry')) {
+  await buildScriptcCliBundle(join(bundledBackendRoot, 'scriptc-cli.js'))
+  if (
+    selected.includes('orcad-bundle-island') &&
+    !selected.includes('runtime') &&
+    existsSync('/tmp/daemon-entry')
+  ) {
     cpSync('/tmp/daemon-entry', join(bundledBackendRoot, 'daemon-entry'))
     chmodSync(join(bundledBackendRoot, 'daemon-entry'), 0o755)
     if (existsSync('/tmp/daemon-entry.libnode')) {
@@ -219,6 +266,7 @@ const entries = {
   daemon: ['config/scriptc/daemon-island/index.mjs', '/tmp/daemon-entry'],
   'daemon-static': ['config/scriptc/daemon-esm/index.mjs', '/tmp/orca-daemon-static-native'],
   orcad: ['config/scriptc/orcad-esm/index.mjs', '/tmp/orca-orcad-native'],
+  runtime: ['config/scriptc/orca-runtime-island/index.mjs', '/tmp/daemon-entry'],
   'orcad-island': ['config/scriptc/orcad-island/index.mjs', '/tmp/orca-orcad-island-native'],
   'orcad-bundle-island': ['config/scriptc/orcad-island/index.mjs', '/tmp/orca-orcad-bundle-native'],
   'orcad-thin': ['config/scriptc/orcad-thin-esm/index.mjs', '/tmp/orca-orcad-thin-native']
@@ -252,6 +300,7 @@ for (const target of compileOrder) {
       '--libnode',
       target === 'orcad-island' ||
       target === 'orcad-bundle-island' ||
+      target === 'runtime' ||
       target === 'cli' ||
       target === 'daemon'
         ? 'beside'
@@ -277,6 +326,12 @@ for (const target of compileOrder) {
       join(root, 'out-scriptc-orcad-bundle'),
       `${entry[1]}.libnode/modules/repos/orca/out-scriptc-orcad-bundle`
     )
+  }
+  if (target === 'runtime') {
+    for (const copy of ['/tmp/orca-orcad-bundle-native', '/tmp/orca-cli-native']) {
+      cpSync(entry[1], copy)
+      chmodSync(copy, 0o755)
+    }
   }
   console.log(`${target} scriptc wall seconds: ${((Date.now() - targetStarted) / 1000).toFixed(1)}`)
 }
