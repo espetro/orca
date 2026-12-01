@@ -40,6 +40,12 @@ function takeNodeScript(args) {
   }
 }
 
+// scriptc: keeps lazy runtime modules inside the island without loading them at startup.
+export function resolveLazyRuntimeModules() {
+  requireHere.resolve('@linear/sdk')
+  requireHere.resolve('emojibase-data/en/shortcodes/emojibase.json')
+}
+
 export async function startServer(args) {
   writeProcessArgv('orcad-server.js', args)
   requireHere('./orcad-server.js')

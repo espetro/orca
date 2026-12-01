@@ -39,7 +39,7 @@ function dedupeHardlinks(directory) {
         scan(path)
         continue
       }
-      if (!entry.isFile() || statSync(path).size < 1024 * 1024) {
+      if (!entry.isFile() || statSync(path).size < 4096) {
         continue
       }
       const hash = createHash('sha256').update(readFileSync(path)).digest('hex')
@@ -91,7 +91,7 @@ const archive = `${outputDir}.tar.gz`
 rmSync(archive, { force: true })
 const tar = spawnSync(
   'tar',
-  ['-czf', archive, '-C', resolve(outputDir, '..'), outputDir.split('/').pop()],
+  ['-cf', archive, '-I', 'gzip -9', '-C', resolve(outputDir, '..'), outputDir.split('/').pop()],
   {
     stdio: 'inherit'
   }
