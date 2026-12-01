@@ -129,6 +129,14 @@ const isMacRelease = process.env.ORCA_MAC_RELEASE === '1' || isMacHourly || isMa
 const isLinuxArm64Release = process.env.ORCA_LINUX_ARM64_RELEASE === '1'
 const localBuildVersion =
   isMacRelease || isWinDevChannel ? undefined : process.env.ORCA_LOCAL_BUILD_VERSION
+const scriptcMacBuildArch =
+  process.env.ORCA_SCRIPTC_NATIVE_RELEASE === '1'
+    ? (process.env.ORCA_MAC_BUILD_ARCH ?? process.arch)
+    : null
+if (scriptcMacBuildArch !== null && !['x64', 'arm64'].includes(scriptcMacBuildArch)) {
+  throw new Error(`Unsupported macOS scriptc build architecture: ${scriptcMacBuildArch}`)
+}
+const macTargetArchs = scriptcMacBuildArch ? [scriptcMacBuildArch] : ['x64', 'arm64']
 const isHourlyChannel = isMacHourly || isWinHourly
 const isAdhocChannel = isMacAdhoc || isWinAdhoc
 const devChannelBuildVersion = isHourlyChannel
@@ -835,11 +843,11 @@ module.exports = {
     target: [
       {
         target: 'dmg',
-        arch: ['x64', 'arm64']
+        arch: macTargetArchs
       },
       {
         target: 'zip',
-        arch: ['x64', 'arm64']
+        arch: macTargetArchs
       }
     ]
   },
