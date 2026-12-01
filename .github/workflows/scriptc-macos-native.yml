@@ -1,0 +1,125 @@
+name: scriptc macOS native validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scriptc-macos-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cli-webapp:
+    name: scriptc CLI+webapp (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Checkout scriptc
+        uses: actions/checkout@v6
+        with:
+          repository: espetro/scriptc
+          ref: main
+          path: scriptc
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install pinned scriptc macOS runtime packs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/scriptc-mac-packs
+          cd /tmp/scriptc-mac-packs
+          npm pack \
+            "@scriptc/llvm-darwin-${{ matrix.arch }}@0.4.17" \
+            "@scriptc/runtime-darwin-${{ matrix.arch }}@0.4.17" \
+            "@scriptc/libnode-darwin-${{ matrix.arch }}@0.4.17"
+          extract_pack() {
+            local kind=$1
+            local stage
+            stage=$(mktemp -d)
+            tar -xzf "scriptc-${kind}-darwin-${{ matrix.arch }}-0.4.17.tgz" -C "$stage"
+            cp -R "$stage/package/" "$GITHUB_WORKSPACE/scriptc/packages/${kind}-darwin-${{ matrix.arch }}/"
+            rm -rf "$stage"
+          }
+          extract_pack llvm
+          extract_pack runtime
+          extract_pack libnode
+
+      - name: Build the scriptc compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          cd scriptc
+          pnpm install --frozen-lockfile
+          pnpm --dir packages/compiler build
+
+      - name: Build Orca web, backend, and scriptc runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm build:orcad
+          pnpm build:web
+          SCRIPTC_REPO="$GITHUB_WORKSPACE/scriptc" node config/scriptc/build-native.mjs runtime
+          node config/scriptc/package-native-release.mjs
+
+      - name: Smoke-test native CLI and web server
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_dir="out/scriptc-native-darwin-${{ matrix.arch }}"
+          profile=$(mktemp -d)
+          port=6793
+          (
+            cd "$release_dir"
+            ORCA_USER_DATA="$profile" ./orca-server --port "$port" --json >"$profile/server.log" 2>&1
+          ) &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for _ in $(seq 1 120); do
+            grep -q orca_server_ready "$profile/server.log" 2>/dev/null && break
+            kill -0 "$server_pid" 2>/dev/null || break
+            sleep 1
+          done
+          grep -q orca_server_ready "$profile/server.log" || {
+            cat "$profile/server.log" >&2
+            exit 1
+          }
+          (
+            cd "$release_dir"
+            ORCA_USER_DATA_PATH="$profile" ./orca status --json >"$profile/status.json"
+          )
+          web_url=$(node -e 'for (const line of require("fs").readFileSync(process.argv[1],"utf8").split("\n")) { try { const row=JSON.parse(line); if (row.type==="orca_server_ready" && row.pairing?.webClientUrl) { console.log(row.pairing.webClientUrl); process.exit(0) } } catch {} } process.exit(1)' "$profile/server.log")
+          curl -fsS "$web_url" | grep -qi '<html'
+          node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(s.runtimeState!=="ready"||s.graphState!=="ready") throw new Error(`status not ready: ${JSON.stringify(s)}`); console.log("native cli+webapp smoke passed")' "$profile/status.json"
+
+      - name: Upload the CLI+webapp artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: orca-scriptc-native-darwin-${{ matrix.arch }}
+          path: |
+            out/scriptc-native-darwin-${{ matrix.arch }}.tar.gz
+            out/scriptc-native-darwin-${{ matrix.arch }}.tar.zst
+          if-no-files-found: error
+          retention-days: 14

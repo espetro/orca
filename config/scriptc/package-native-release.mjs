@@ -16,8 +16,10 @@ import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 const root = resolve(new URL('..', import.meta.url).pathname, '..')
+const artifactPlatform =
+  process.env.ORCA_SCRIPTC_RELEASE_PLATFORM ?? `${process.platform}-${process.arch}`
 const outputDir = resolve(
-  process.env.ORCA_SCRIPTC_RELEASE_DIR ?? join(root, 'out/scriptc-native-linux-x64')
+  process.env.ORCA_SCRIPTC_RELEASE_DIR ?? join(root, `out/scriptc-native-${artifactPlatform}`)
 )
 const backend = process.env.ORCA_SCRIPTC_BACKEND ?? '/tmp/orca-orcad-bundle-native'
 const cli = process.env.ORCA_SCRIPTC_CLI ?? '/tmp/orca-cli-native'
@@ -78,14 +80,18 @@ dedupeHardlinks(outputDir)
 for (const file of ['orca-orcad-native', 'orca', 'daemon-entry', 'orca-node']) {
   chmodSync(join(outputDir, file), 0o755)
 }
+const stackSetup =
+  process.platform === 'linux'
+    ? 'ulimit -s 32768 2>/dev/null || true\nexport SCR_SA_PREFAULT=0\n'
+    : ''
 writeFileSync(
   join(outputDir, 'orca-server'),
-  `#!/bin/sh\nulimit -s 32768 2>/dev/null || true\nhere=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexport SCR_SA_PREFAULT=0\nexport ORCA_NODE_RUNTIME="$here/orca-node"\nexport ORCA_SCRIPTC_DAEMON="$here/daemon-entry"\nexport ORCA_WEB_CLIENT_ROOT="$here/web"\nexec "$here/orca-orcad-native" --web-client-root "$here/web" "$@"\n`
+  `#!/bin/sh\n${stackSetup}here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexport ORCA_NODE_RUNTIME="$here/orca-node"\nexport ORCA_SCRIPTC_DAEMON="$here/daemon-entry"\nexport ORCA_WEB_CLIENT_ROOT="$here/web"\nexec "$here/orca-orcad-native" --web-client-root "$here/web" "$@"\n`
 )
 chmodSync(join(outputDir, 'orca-server'), 0o755)
 writeFileSync(
   join(outputDir, 'README.txt'),
-  `Orca scriptc native preview (Linux x64)\n\nRun the headless Orca server and web client:\n  ./orca-server --port 6768\n\nThen open the pairing webClientUrl printed in the server's orca_server_ready line.\nUse the native CLI in a second terminal:\n  ./orca status --json\n\nIf you run the server with ORCA_USER_DATA set to a non-default profile, also set ORCA_USER_DATA_PATH to that directory for CLI commands.\n\nThis preview contains one shared scriptc-native runtime for the CLI, production backend package island, and terminal daemon, plus the shared scriptc child-runtime shim and web client.\n`
+  `Orca scriptc native preview (${artifactPlatform})\n\nRun the headless Orca server and web client:\n  ./orca-server --port 6768\n\nThen open the pairing webClientUrl printed in the server's orca_server_ready line.\nUse the native CLI in a second terminal:\n  ./orca status --json\n\nIf you run the server with ORCA_USER_DATA set to a non-default profile, also set ORCA_USER_DATA_PATH to that directory for CLI commands.\n\nThis preview contains one shared scriptc-native runtime for the CLI, production backend package island, and terminal daemon, plus the shared scriptc child-runtime shim and web client.\n`
 )
 const archive = `${outputDir}.tar.gz`
 const zstdArchive = `${outputDir}.tar.zst`
@@ -94,16 +100,17 @@ rmSync(zstdArchive, { force: true })
 const tarArgs = (compressor, target) => [
   '-cf',
   target,
-  '-I',
+  '--use-compress-program',
   compressor,
   '-C',
   resolve(outputDir, '..'),
   outputDir.split('/').pop()
 ]
-for (const [compressor, target] of [
-  ['gzip -9', archive],
-  ['zstd -19 -T0 -q', zstdArchive]
-]) {
+const compressors = [['gzip -9', archive]]
+if (spawnSync('zstd', ['--version'], { stdio: 'ignore' }).status === 0) {
+  compressors.push(['zstd -19 -T0 -q', zstdArchive])
+}
+for (const [compressor, target] of compressors) {
   const tar = spawnSync('tar', tarArgs(compressor, target), { stdio: 'inherit' })
   if (tar.status !== 0) {
     throw new Error(`tar failed with exit ${tar.status}`)
