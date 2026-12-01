@@ -88,15 +88,25 @@ writeFileSync(
   `Orca scriptc native preview (Linux x64)\n\nRun the headless Orca server and web client:\n  ./orca-server --port 6768\n\nThen open the pairing webClientUrl printed in the server's orca_server_ready line.\nUse the native CLI in a second terminal:\n  ./orca status --json\n\nIf you run the server with ORCA_USER_DATA set to a non-default profile, also set ORCA_USER_DATA_PATH to that directory for CLI commands.\n\nThis preview contains one shared scriptc-native runtime for the CLI, production backend package island, and terminal daemon, plus the shared scriptc child-runtime shim and web client.\n`
 )
 const archive = `${outputDir}.tar.gz`
+const zstdArchive = `${outputDir}.tar.zst`
 rmSync(archive, { force: true })
-const tar = spawnSync(
-  'tar',
-  ['-cf', archive, '-I', 'gzip -9', '-C', resolve(outputDir, '..'), outputDir.split('/').pop()],
-  {
-    stdio: 'inherit'
+rmSync(zstdArchive, { force: true })
+const tarArgs = (compressor, target) => [
+  '-cf',
+  target,
+  '-I',
+  compressor,
+  '-C',
+  resolve(outputDir, '..'),
+  outputDir.split('/').pop()
+]
+for (const [compressor, target] of [
+  ['gzip -9', archive],
+  ['zstd -19 -T0 -q', zstdArchive]
+]) {
+  const tar = spawnSync('tar', tarArgs(compressor, target), { stdio: 'inherit' })
+  if (tar.status !== 0) {
+    throw new Error(`tar failed with exit ${tar.status}`)
   }
-)
-if (tar.status !== 0) {
-  throw new Error(`tar failed with exit ${tar.status}`)
 }
-console.log(JSON.stringify({ outputDir, archive }, null, 2))
+console.log(JSON.stringify({ outputDir, archive, zstdArchive }, null, 2))

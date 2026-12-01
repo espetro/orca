@@ -34,6 +34,58 @@ export const STATUS_METHODS = [
       if (params.probe === true) {
         return { runtimeId: runtime.getRuntimeId(), graphStatus: runtime.getGraphStatus() }
       }
+      const projectCliStatus = (
+        status: ReturnType<typeof runtime.getStatus> & {
+          appVersion: Awaited<ReturnType<typeof getRemoteServerUpdaterSnapshot>>['appVersion']
+          remoteUpdateSupport: Awaited<ReturnType<typeof getRemoteServerUpdaterSnapshot>>['support']
+        }
+      ) => {
+        // Every included scalar/small object is part of the key; the large frozen capabilities
+        // array is keyed by identity. Reuse is exact, not time-based.
+        const projectionKey = `${JSON.stringify([
+          status.runtimeId,
+          status.graphStatus,
+          status.authoritativeWindowId,
+          status.desktopWindowStatus,
+          status.degradations,
+          status.remoteControl,
+          status.appVersion,
+          status.remoteUpdateSupport
+        ])}|${capabilityArrayId(status.capabilities)}`
+        let runtimeProjections = cliProjectionCache.get(runtime)
+        if (!runtimeProjections) {
+          runtimeProjections = new Map()
+          cliProjectionCache.set(runtime, runtimeProjections)
+        }
+        const cachedProjection = runtimeProjections.get(projectionKey)
+        if (cachedProjection) {
+          return cachedProjection
+        }
+        const projection = markCacheableRpcResult({
+          runtimeId: status.runtimeId,
+          graphStatus: status.graphStatus,
+          authoritativeWindowId: status.authoritativeWindowId,
+          desktopWindowStatus: status.desktopWindowStatus,
+          capabilities: status.capabilities,
+          ...(status.degradations ? { degradations: status.degradations } : {}),
+          ...(status.remoteControl !== undefined ? { remoteControl: status.remoteControl } : {}),
+          appVersion: status.appVersion,
+          remoteUpdateSupport: status.remoteUpdateSupport
+        })
+        if (runtimeProjections.size >= 32) {
+          runtimeProjections.clear()
+        }
+        runtimeProjections.set(projectionKey, projection)
+        return projection
+      }
+      if (params.view === 'cli') {
+        const snapshot = await getRemoteServerUpdaterSnapshot(runtime.getRuntimeId())
+        return projectCliStatus({
+          ...runtime.getStatus(),
+          appVersion: snapshot.appVersion,
+          remoteUpdateSupport: snapshot.support
+        })
+      }
       const buildStatus = async () => {
         // Bound friendly-name waiting below the CLI status timeout; slow lookup falls back to hostname, never host-down.
         // Hardware shares that bound; a slow first probe omits hostMachine until a later read.
@@ -72,47 +124,7 @@ export const STATUS_METHODS = [
           }
         }
       }
-      const status = await readFullStatus()
-      if (params.view !== 'cli') {
-        return status
-      }
-      // Every included scalar/small object is part of the key; the large frozen capabilities
-      // array is keyed by identity. Reuse is exact, not time-based.
-      const projectionKey = `${JSON.stringify([
-        status.runtimeId,
-        status.graphStatus,
-        status.authoritativeWindowId,
-        status.desktopWindowStatus,
-        status.degradations,
-        status.remoteControl,
-        status.appVersion,
-        status.remoteUpdateSupport
-      ])}|${capabilityArrayId(status.capabilities)}`
-      let runtimeProjections = cliProjectionCache.get(runtime)
-      if (!runtimeProjections) {
-        runtimeProjections = new Map()
-        cliProjectionCache.set(runtime, runtimeProjections)
-      }
-      const cachedProjection = runtimeProjections.get(projectionKey)
-      if (cachedProjection) {
-        return cachedProjection
-      }
-      const projection = markCacheableRpcResult({
-        runtimeId: status.runtimeId,
-        graphStatus: status.graphStatus,
-        authoritativeWindowId: status.authoritativeWindowId,
-        desktopWindowStatus: status.desktopWindowStatus,
-        capabilities: status.capabilities,
-        ...(status.degradations ? { degradations: status.degradations } : {}),
-        ...(status.remoteControl !== undefined ? { remoteControl: status.remoteControl } : {}),
-        appVersion: status.appVersion,
-        remoteUpdateSupport: status.remoteUpdateSupport
-      })
-      if (runtimeProjections.size >= 32) {
-        runtimeProjections.clear()
-      }
-      runtimeProjections.set(projectionKey, projection)
-      return projection
+      return await readFullStatus()
     }
   })
 ]
