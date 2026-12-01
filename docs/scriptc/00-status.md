@@ -21,9 +21,8 @@ Latest proof artifact: `/tmp/orca-native-full-core-proof.json`, `ok: true`.
 
 ## Architecture
 
-- CLI: `config/scriptc/cli-island` is a tiny strict native launcher. The production emitted CLI runs in package island `@orca/cli-backend` through embedded libnode. `cli-static` remains available as the fully static experimental lane.
-- Backend: `config/scriptc/orcad-island` is a tiny strict native launcher. The production emitted backend runs in package island `@orca/orcad-backend`; `--libnode beside` ships the module tree beside the executable.
-- Daemon: `config/scriptc/daemon-esm` is statically compiled native code, with narrow Node islands only where live objects or platform facilities cannot cross scriptc's JSON island boundary (`node-pty`, bigint stat identity, xterm, process system version).
+- Unified runtime: `config/scriptc/orca-runtime-island` builds one strict native executable. Hardlinked/copied executable names dispatch server, CLI, daemon, or Orca-owned child-script mode; all share one adjacent `.libnode` tree and the internal `orca-node` shim, eliminating the separate pinned Node runtime.
+- Daemon launch: production daemon work runs through the same unified runtime with narrow platform islands (`node-pty`, bigint stat identity, xterm, process system version).
 
 ## Compile-time status
 
@@ -45,6 +44,14 @@ The previous monolithic backend/native CLI approach cost about 45 minutes for ba
 - Package-island executables use adjacent `<output>.libnode` trees; those trees are required at runtime.
 - scriptc package snapshots do not preserve the daemon executable bit; `config/scriptc/build-native.mjs` restores it after packaging.
 
+## Size, update, and throughput evidence
+
+Linux x64 headless release, unified runtime: 289 MB uncompressed / 103 MB compressed including the 87 MB web client. Excluding web, the compressed core is about 76 MB versus about 74 MB for the same-payload Node baseline (production orcad payload plus pinned Node runtime).
+
+Differential xdelta measurements on uncompressed same-layout tar trees: a no-source-change rebuild differs by 221 KB, mostly tar metadata; a one-line backend-code probe differs by 693 KB and reconstructs byte-identically. The migration-layout jump from the first released island architecture to the unified layout is effectively a full download (102 MB xdelta versus a 103 MB compressed archive), so steady-state updates are small but the architecture-transition update is not.
+
+Larger sustained benchmark (500 sequential, 1600 concurrent, concurrency 16, reverse-order run) on persistent Unix-socket transport: native sequential 4322 versus Node 4159 req/s with p95 0.272 versus 0.369 ms; native concurrent 7215 versus Node 6384 req/s with p95 3.924 versus 4.163 ms. Connect-per-request load remains the adversarial residual: native is about 86% of Node throughput in the reverse-order run because every request pays connection setup through the embedded-island event-loop path.
+
 ## Remaining gaps
 
 - The static daemon cold rebuild is still slightly above five minutes even though warm small-edit rebuilds are below five minutes.
@@ -53,7 +60,8 @@ The previous monolithic backend/native CLI approach cost about 45 minutes for ba
 - Pairing/WebSocket behavior is emitted by the backend but not externally paired/tested.
 - Windows-native PTY behavior is unproven.
 - A4 valid-token jose relay verification remains unproven.
-- The adjacent `.libnode` trees are large and need packaging/distribution pruning.
+- Only Linux x64 is measured; macOS/Windows artifact, update, and performance evidence is still missing.
+- Electron blockmap updates with the unified runtime are unmeasured; the existing AppImage predates unified packaging.
 
 ## Non-negotiable constraints
 
