@@ -300,7 +300,7 @@ for (const target of compileOrder) {
       SCRIPTC_TIMING: '1'
     }
   )
-  if (target === 'orcad-bundle-island') {
+  if (target === 'orcad-bundle-island' || target === 'runtime') {
     // scriptc: package snapshots do not preserve executable bits.
     syncExecutableModes(
       join(root, 'out-scriptc-orcad-bundle'),
