@@ -1229,7 +1229,7 @@
 3 src/main/runtime/rpc/server/pairing/e2ee-keypair.ts
 3 src/main/runtime/rpc/server/runtime-metadata.ts
 2 src/main/runtime/rpc/server/runtime-rpc-binary-routing.ts
-8 src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts
+6 src/main/runtime/rpc/server/runtime-rpc-lifecycle.ts
 1 src/main/runtime/rpc/server/runtime-rpc-network-exposure.ts
 1 src/main/runtime/rpc/server/runtime-rpc-request-admission.ts
 1 src/main/runtime/rpc/server/serve-network-source-policy.ts

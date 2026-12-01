@@ -1,5 +1,5 @@
 // Loaded inside the scriptc Node island; the production bundle keeps Orca's backend out of the static graph.
-import { createRequire, enableCompileCache } from 'node:module'
+import { Module, createRequire, enableCompileCache } from 'node:module'
 import { join } from 'node:path'
 
 const requireHere = createRequire(import.meta.url)
@@ -53,8 +53,10 @@ export async function startDaemon(args) {
 }
 
 export async function startCli(args) {
-  writeProcessArgv('scriptc-cli.js', args)
-  await requireHere('./scriptc-cli.js').completion
+  const cliPath = new URL('./out/cli/index.js', import.meta.url).pathname
+  writeProcessArgv(cliPath, args)
+  Module.runMain(cliPath)
+  await waitForEmbeddedExit()
   return { exitCode: typeof process.exitCode === 'number' ? process.exitCode : 0 }
 }
 

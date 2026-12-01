@@ -11,8 +11,6 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { build } from 'esbuild'
-import { ORCAD_BUNDLE_PLUGINS } from '../scripts/orcad-distribution/server-bundle/orcad-entry-build.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 const scriptcRepo = process.env.SCRIPTC_REPO ?? resolve(root, '../scriptc')
@@ -56,43 +54,6 @@ function run(command, args, env = {}) {
   if (result.status !== 0) {
     process.exit(result.status ?? 1)
   }
-}
-
-async function buildScriptcCliBundle(outfile) {
-  await build({
-    stdin: {
-      contents: `
-const { main } = require('./src/cli/index.ts')
-const {
-  closeAdmittedEnvironmentStore,
-  useInlineEnvironmentStoreForCli
-} = require('./src/shared/remote-runtime/host-store/runtime-environment-store-execution.ts')
-module.exports.completion = (async () => {
-  try {
-    await main(process.argv.slice(2), undefined, (commandPath) => {
-      if (commandPath[0] !== 'serve') {
-        useInlineEnvironmentStoreForCli()
-      }
-    })
-  } finally {
-    await closeAdmittedEnvironmentStore()
-  }
-})()
-`,
-      resolveDir: root,
-      sourcefile: 'scriptc-cli-entry.js',
-      loader: 'js'
-    },
-    bundle: true,
-    platform: 'node',
-    target: 'node18',
-    format: 'cjs',
-    outfile,
-    plugins: ORCAD_BUNDLE_PLUGINS,
-    minify: true,
-    sourcemap: false,
-    logLevel: 'error'
-  })
 }
 
 if (selected.some((target) => target !== 'orcad-thin')) {
@@ -196,11 +157,16 @@ if (selected.includes('orcad-bundle-island') || selected.includes('runtime')) {
   for (const marker of ['.runtime-node', '.server-target', '.version']) {
     rmSync(join(bundledBackendRoot, marker), { force: true })
   }
+  // Desktop packaging already ships the driver as a top-level resource; headless parity ships none.
+  for (const entry of readdirSync(bundledBackendRoot)) {
+    if (entry.startsWith('agent-browser-')) {
+      rmSync(join(bundledBackendRoot, entry), { recursive: true, force: true })
+    }
+  }
   cpSync(
     join(root, 'config/scriptc/orcad-bundle-island-host.mjs'),
     join(bundledBackendRoot, 'island-host.mjs')
   )
-  await buildScriptcCliBundle(join(bundledBackendRoot, 'scriptc-cli.js'))
   if (
     selected.includes('orcad-bundle-island') &&
     !selected.includes('runtime') &&

@@ -1,9 +1,8 @@
-import { readdirSync, rmSync } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { readdir, rm, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { RuntimeTransportMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import {
-  daemonSocketDirIsTrusted,
+  existingDaemonSocketDirIsTrusted,
   resolveDaemonUnixSocketPath,
   shortDaemonSocketDir
 } from '../../../daemon/endpoint/publication/daemon-socket-endpoint-path'
@@ -34,17 +33,20 @@ export async function sweepTrustedRuntimeSocketDirs(
         () => true,
         () => false
       )) &&
-        daemonSocketDirIsTrusted(join(dir, basename(endpoint))))
+        (await existingDaemonSocketDirIsTrusted(join(dir, basename(endpoint)))))
     ) {
-      sweepOrphanedRuntimeSockets(dir, ownPid)
+      await sweepOrphanedRuntimeSockets(dir, ownPid)
     }
   }
 }
 
-export function sweepOrphanedRuntimeSockets(socketDir: string, ownPid: number): void {
+export async function sweepOrphanedRuntimeSockets(
+  socketDir: string,
+  ownPid: number
+): Promise<void> {
   let entries: string[]
   try {
-    entries = readdirSync(socketDir)
+    entries = await readdir(socketDir)
   } catch {
     // First launch may have no userData to sweep.
     return
@@ -68,7 +70,7 @@ export function sweepOrphanedRuntimeSockets(socketDir: string, ownPid: number): 
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ESRCH') {
         try {
-          rmSync(join(socketDir, entry), { force: true })
+          await rm(join(socketDir, entry), { force: true })
         } catch {
           // Sweep best-effort; later startup or reboot handles unlink failures.
         }

@@ -7,15 +7,17 @@ Single source of truth for the scriptc-native Orca core lane. The older relay-on
 The core Orca backend, CLI, workflow mutation path, and native terminal daemon run through latest `scriptc` `main` without Desktop/Web/Mobile UI. The repeatable proof is:
 
 ```sh
-node config/scriptc/build-native.mjs daemon orcad-island cli
-ORCA_PROOF_NATIVE_DAEMON=1 node config/scriptc/prove-native-full-core.mjs
+pnpm build:orcad # after backend source changes
+node config/scriptc/build-native.mjs runtime
+cp /tmp/daemon-entry /tmp/orca-node
+node config/scriptc/prove-native-full-core.mjs /tmp/orca-cli-native /tmp/orca-orcad-bundle-native
 ```
 
 Latest proof artifact: `/tmp/orca-native-full-core-proof.json`, `ok: true`.
 
-- Native CLI ↔ scriptc package-island backend ↔ native static daemon.
-- Daemon state `live`; `nativeDaemon: true`.
-- PTY self-test `healthy`, coverage `pty-spawn`, about 15 ms.
+- Native CLI ↔ scriptc package-island backend ↔ native terminal-daemon mode in the unified runtime.
+- Daemon state `live`; the unified child-runtime architecture reports `nativeDaemon: false` even though daemon work is inside the scriptc island.
+- PTY self-test `healthy`, coverage `pty-spawn`.
 - CLI commands exit 0: `status`, empty automation list, project list, `repo add`, automation create, automation list.
 - The automation path performs real mutation and persistence: it creates disabled automation `scriptc-native-proof` and then observes it in the automation list.
 
@@ -28,42 +30,41 @@ Latest proof artifact: `/tmp/orca-native-full-core-proof.json`, `ok: true`.
 
 scriptc wall time excludes the Orca TypeScript emission step.
 
-| Lane                                           | Latest wall time | Target status                     |
-| ---------------------------------------------- | ---------------: | --------------------------------- |
-| CLI package island                             |           18.5 s | under 5 min                       |
-| orcad backend package island                   |      40.5–42.2 s | under 5 min                       |
-| static daemon, warm small-edit rebuild         |          232.9 s | under 5 min                       |
-| static daemon, cold/cache-invalidating rebuild |  about 304–318 s | under 10 min, slightly over 5 min |
+| Lane                                                   | Latest wall time | Target status |
+| ------------------------------------------------------ | ---------------: | ------------- |
+| unified backend/CLI/daemon runtime, warm release build |      13.6–15.5 s | under 5 min   |
+| legacy fully static daemon, warm small-edit rebuild    |          232.9 s | under 5 min   |
+| legacy fully static daemon, cold rebuild               |  about 304–318 s | under 10 min  |
 
 The previous monolithic backend/native CLI approach cost about 45 minutes for backend exploration and about 16 minutes uncached for the static CLI. Thin native launchers plus package-scoped Node islands are the compile-time fix, consistent with the doop/t3code fork learnings. `tsgo`, stream checking, incremental lowering, release optimization, `--strip`, and native partition caching remain enabled.
 
 ## Important runtime requirements
 
 - Linux proof currently uses `ulimit -s 32768` and `SCR_SA_PREFAULT=0` around native daemon launch.
-- `ORCA_NODE_RUNTIME` points to the system Node executable so embedded-island children that require a Node interpreter receive one explicitly.
+- `ORCA_NODE_RUNTIME` points to the hardlinked `orca-node` copy of the unified runtime; it executes Orca-owned child scripts inside the same embedded-Node island.
 - Package-island executables use adjacent `<output>.libnode` trees; those trees are required at runtime.
 - scriptc package snapshots do not preserve the daemon executable bit; `config/scriptc/build-native.mjs` restores it after packaging.
 
 ## Size, update, and throughput evidence
 
-Linux x64 headless release, unified runtime: 289 MB uncompressed / 103 MB compressed including the 87 MB web client. Excluding web, the compressed core is about 76 MB versus about 74 MB for the same-payload Node baseline (production orcad payload plus pinned Node runtime).
+Linux x64 headless release, unified runtime after package dedupe: 266 MB uncompressed / 93 MB compressed including the 85 MB web client. Excluding web, the gzip-compressed core is 69.52 MB versus 66.85 MB for the same-payload upstream Node baseline (1.040x); uncompressed core disk use is about 187 MB versus 182 MB (1.025x). The remaining gzip gap is dominated by the shared-library libnode build, not duplicated CLI or browser-driver payloads.
 
-Linux x64 Electron AppImage, unified runtime: 301 MB compressed / 887 MB unpacked, versus about 275 MB compressed for the upstream Node baseline. The packaged AppImage launches in an isolated E2E profile and starts `resources/scriptc-daemon/daemon-entry` as the live terminal daemon; the generated `.blockmap` sidecar is 324 KB. This is 1.09x baseline rather than strict parity; the remaining structural headroom is deduplicating embedded libnode with the separately packaged pinned Node runtime.
+Linux x64 Electron AppImage, unified exact-pin Node 24.22.3 runtime: 272,903,905 bytes including the embedded blockmap, versus 274,842,875 bytes for upstream v1.4.284. Packaged verification passes the Ubuntu 20.04/glibc 2.31 probe, shared-node PTY probe, daemon-entry load check, plugin resources, and serve-payload checks.
 
-Differential xdelta measurements on uncompressed same-layout tar trees: a no-source-change rebuild differs by 221 KB, mostly tar metadata; a one-line backend-code probe differs by 693 KB and reconstructs byte-identically. The migration-layout jump from the first released island architecture to the unified layout is effectively a full download (102 MB xdelta versus a 103 MB compressed archive), so steady-state updates are small but the architecture-transition update is not.
+Differential update evidence is promising but not yet an apples-to-apples product claim. The final scriptc transition build reuses 96.78% of blockmap content, an estimated 8.79 MB download. Two real upstream Linux release transitions measure 44.71 MB for v1.4.282→v1.4.283 (83.71% reuse) and 42.34 MB for v1.4.283→v1.4.284 (84.58% reuse). The scriptc pair is not the same source delta, so this proves the layout can produce small content-defined updates, not that every scriptc update will be 5x smaller.
 
-Larger sustained benchmark (500 sequential, 1600 concurrent, concurrency 16, reverse-order run) on persistent Unix-socket transport: native sequential 4322 versus Node 4159 req/s with p95 0.272 versus 0.369 ms; native concurrent 7215 versus Node 6384 req/s with p95 3.924 versus 4.163 ms. Connect-per-request load remains the adversarial residual: native is about 86% of Node throughput in the reverse-order run because every request pays connection setup through the embedded-island event-loop path.
+Five-repetition interleaved sustained benchmark, zero request errors: startup time ratio 0.616x Node; connect concurrent throughput ratio 0.999x and p95 ratio 0.978x; persistent sequential throughput ratio 1.052x; persistent concurrent throughput ratio 1.007x and p95 ratio 0.999x. Connect-per-request sequential remains the residual regression: native median 2152.77 req/s and p95 0.725 ms versus Node 2403 req/s and p95 0.589 ms. One of five native repetitions degraded severely across all lanes without request errors; host telemetry did not identify a deterministic runtime cause, so broad production claims remain qualified.
 
 ## Remaining gaps
 
-- The static daemon cold rebuild is still slightly above five minutes even though warm small-edit rebuilds are below five minutes.
+- Headless gzip core size is 1.040x baseline; strict gzip parity needs either further libnode link-size reduction or about 2 MB of additional payload reduction. The Electron artifact is already smaller than baseline.
+- Connect-per-request sequential throughput/p95 remains below strict parity even though persistent transport and concurrent lanes are at or near parity.
+- macOS scriptc libnode pack definitions exist, but exact-pin macOS pack builds were still pending/in progress when Linux evidence was produced; macOS artifacts and performance are unproven.
+- Windows has no scriptc libnode pack target at all, so full-platform parity is currently impossible without upstream Windows shared-libnode/bridge support; Windows artifacts and PTY behavior are unproven.
 - Actual interactive terminal creation beyond the daemon PTY health probe is not yet proven end-to-end.
 - Automation creation/list persistence is proven; execution of a real automation run is not yet proven.
 - Pairing/WebSocket behavior is emitted by the backend but not externally paired/tested.
-- Windows-native PTY behavior is unproven.
 - A4 valid-token jose relay verification remains unproven.
-- Only Linux x64 is measured; macOS/Windows artifact, update, and performance evidence is still missing.
-- Electron blockmap updates with the unified runtime have packaging evidence but no two-release differential measurement yet.
 
 ## Non-negotiable constraints
 

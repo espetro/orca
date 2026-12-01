@@ -22,6 +22,7 @@ const concurrency = Number(process.env.ORCA_BENCH_CONCURRENCY ?? 10)
 const nodeRuntime = process.env.ORCA_BENCH_NATIVE_NODE_RUNTIME ?? '/tmp/orca-node'
 const warmupRequests = Number(process.env.ORCA_BENCH_WARMUP_REQUESTS ?? 10)
 const settleMs = Number(process.env.ORCA_BENCH_SETTLE_MS ?? 3000)
+const repetitions = Number(process.env.ORCA_BENCH_REPETITIONS ?? 1)
 const { getCliStatus } = await import(join(root, 'out-esm/src/cli/runtime/status/status.js'))
 
 function commandFor(kind, userData) {
@@ -110,6 +111,40 @@ function summarizeLatencies(latencies, errors, wallMs) {
     meanMs: Number((totalMs / Math.max(1, latencies.length)).toFixed(3)),
     p50Ms: Number((percentile(latencies, 0.5) ?? 0).toFixed(3)),
     p95Ms: Number((percentile(latencies, 0.95) ?? 0).toFixed(3))
+  }
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.floor((sorted.length - 1) / 2)] ?? 0
+}
+
+function summarizeLaneRuns(runs) {
+  const count = runs.reduce((sum, run) => sum + run.count, 0)
+  const wallMs = runs.reduce((sum, run) => sum + run.wallMs, 0)
+  const weightedMean = runs.reduce((sum, run) => sum + run.meanMs * run.count, 0)
+  return {
+    count,
+    errors: runs.reduce((sum, run) => sum + run.errors, 0),
+    wallMs: Number(wallMs.toFixed(2)),
+    requestsPerSecond: Number(median(runs.map((run) => run.requestsPerSecond)).toFixed(2)),
+    meanMs: Number((weightedMean / Math.max(1, count)).toFixed(3)),
+    p50Ms: Number(median(runs.map((run) => run.p50Ms)).toFixed(3)),
+    p95Ms: Number(median(runs.map((run) => run.p95Ms)).toFixed(3))
+  }
+}
+
+function summarizeSustainedRuns(runs) {
+  return {
+    startupMs: Number(
+      (runs.reduce((sum, run) => sum + run.startupMs, 0) / Math.max(1, runs.length)).toFixed(2)
+    ),
+    sequential: summarizeLaneRuns(runs.map((run) => run.sequential)),
+    concurrent: summarizeLaneRuns(runs.map((run) => run.concurrent)),
+    persistent: {
+      sequential: summarizeLaneRuns(runs.map((run) => run.persistent.sequential)),
+      concurrent: summarizeLaneRuns(runs.map((run) => run.persistent.concurrent))
+    }
   }
 }
 
@@ -282,7 +317,7 @@ async function measureSustained(kind, userData) {
   }
 }
 
-async function measureKind(kind) {
+async function measureColdStarts(kind) {
   const coldStarts = []
   for (let index = 0; index < startupRuns; index += 1) {
     const userData = mkdtempSync(join(tmpdir(), `orca-${kind}-startup-`))
@@ -290,14 +325,11 @@ async function measureKind(kind) {
     coldStarts.push(Number(server.startupMs.toFixed(2)))
     await stopBackend(server, userData)
   }
-  const sustainedUserData = mkdtempSync(join(tmpdir(), `orca-${kind}-sustained-`))
-  const sustained = await measureSustained(kind, sustainedUserData)
   return {
     coldStartsMs: coldStarts,
     startupMeanMs: Number(
       (coldStarts.reduce((sum, ms) => sum + ms, 0) / coldStarts.length).toFixed(2)
-    ),
-    sustained
+    )
   }
 }
 
@@ -306,8 +338,18 @@ const order = (process.env.ORCA_BENCH_ORDER ?? 'node,native')
   .map((kind) => kind.trim())
   .filter((kind) => kind === 'node' || kind === 'native')
 const measurements = {}
-for (const kind of order) {
-  measurements[kind] = await measureKind(kind)
+for (const kind of new Set(order)) {
+  measurements[kind] = { ...(await measureColdStarts(kind)), sustainedRuns: [] }
+}
+for (let repetition = 0; repetition < repetitions; repetition += 1) {
+  const repetitionOrder = repetitions > 1 && repetition % 2 === 1 ? order.toReversed() : order
+  for (const kind of repetitionOrder) {
+    const sustainedUserData = mkdtempSync(join(tmpdir(), `orca-${kind}-sustained-`))
+    measurements[kind].sustainedRuns.push(await measureSustained(kind, sustainedUserData))
+  }
+}
+for (const measurement of Object.values(measurements)) {
+  measurement.sustained = summarizeSustainedRuns(measurement.sustainedRuns)
 }
 const result = {
   generatedAt: new Date().toISOString(),
@@ -322,41 +364,53 @@ const result = {
     nativeBackend,
     order,
     warmupRequests,
-    settleMs
+    settleMs,
+    repetitions,
+    alternatesOrder: repetitions > 1
   },
   ...measurements
 }
-result.comparison = {
-  startupMeanRatioNativeOverNode: Number(
-    (result.native.startupMeanMs / result.node.startupMeanMs).toFixed(3)
-  ),
-  sequentialP95RatioNativeOverNode: Number(
-    (result.native.sustained.sequential.p95Ms / result.node.sustained.sequential.p95Ms).toFixed(3)
-  ),
-  concurrentThroughputRatioNativeOverNode: Number(
-    (
-      result.native.sustained.concurrent.requestsPerSecond /
-      result.node.sustained.concurrent.requestsPerSecond
-    ).toFixed(3)
-  ),
-  persistentSequentialThroughputRatioNativeOverNode: Number(
-    (
-      result.native.sustained.persistent.sequential.requestsPerSecond /
-      result.node.sustained.persistent.sequential.requestsPerSecond
-    ).toFixed(3)
-  ),
-  persistentConcurrentThroughputRatioNativeOverNode: Number(
-    (
-      result.native.sustained.persistent.concurrent.requestsPerSecond /
-      result.node.sustained.persistent.concurrent.requestsPerSecond
-    ).toFixed(3)
-  ),
-  persistentConcurrentP95RatioNativeOverNode: Number(
-    (
-      result.native.sustained.persistent.concurrent.p95Ms /
-      result.node.sustained.persistent.concurrent.p95Ms
-    ).toFixed(3)
-  )
-}
+const ratio = (native, node) => Number((native / node).toFixed(3))
+result.comparison =
+  result.native === undefined || result.node === undefined
+    ? {}
+    : {
+        startupMeanRatioNativeOverNode: ratio(
+          result.native.startupMeanMs,
+          result.node.startupMeanMs
+        ),
+        connectSequentialThroughputRatioNativeOverNode: ratio(
+          result.native.sustained.sequential.requestsPerSecond,
+          result.node.sustained.sequential.requestsPerSecond
+        ),
+        connectSequentialP95RatioNativeOverNode: ratio(
+          result.native.sustained.sequential.p95Ms,
+          result.node.sustained.sequential.p95Ms
+        ),
+        connectConcurrentThroughputRatioNativeOverNode: ratio(
+          result.native.sustained.concurrent.requestsPerSecond,
+          result.node.sustained.concurrent.requestsPerSecond
+        ),
+        connectConcurrentP95RatioNativeOverNode: ratio(
+          result.native.sustained.concurrent.p95Ms,
+          result.node.sustained.concurrent.p95Ms
+        ),
+        persistentSequentialThroughputRatioNativeOverNode: ratio(
+          result.native.sustained.persistent.sequential.requestsPerSecond,
+          result.node.sustained.persistent.sequential.requestsPerSecond
+        ),
+        persistentSequentialP95RatioNativeOverNode: ratio(
+          result.native.sustained.persistent.sequential.p95Ms,
+          result.node.sustained.persistent.sequential.p95Ms
+        ),
+        persistentConcurrentThroughputRatioNativeOverNode: ratio(
+          result.native.sustained.persistent.concurrent.requestsPerSecond,
+          result.node.sustained.persistent.concurrent.requestsPerSecond
+        ),
+        persistentConcurrentP95RatioNativeOverNode: ratio(
+          result.native.sustained.persistent.concurrent.p95Ms,
+          result.node.sustained.persistent.concurrent.p95Ms
+        )
+      }
 writeFileSync(output, `${JSON.stringify(result, null, 2)}\n`)
 console.log(JSON.stringify({ output, comparison: result.comparison }, null, 2))
