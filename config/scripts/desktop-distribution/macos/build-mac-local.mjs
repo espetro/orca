@@ -41,20 +41,32 @@ export function stageScriptcMacArtifacts({
   if (environment.ORCA_SCRIPTC_NATIVE_RELEASE !== '1') {
     return []
   }
-  const daemonSource = environment.ORCA_SCRIPTC_DAEMON ?? '/tmp/daemon-entry'
-  const stagingDir = resolve(cwd, `out/native/scriptc-daemon-${resolveScriptcMacArch(environment)}`)
-  const daemonTarget = join(stagingDir, 'daemon-entry')
   rmSync(resolve(cwd, 'out/main/daemon-entry'), { force: true })
   rmSync(resolve(cwd, 'out/main/daemon-entry.libnode'), { recursive: true, force: true })
-  rmSync(stagingDir, { recursive: true, force: true })
-  mkdirSync(dirname(daemonTarget), { recursive: true })
-  copyFileSync(daemonSource, daemonTarget)
-  chmodSync(daemonTarget, 0o755)
-  const staged = [daemonTarget]
-  const islandSource = `${daemonSource}.libnode`
-  if (existsSync(islandSource)) {
-    cpSync(islandSource, `${daemonTarget}.libnode`, { recursive: true, verbatimSymlinks: true })
-    staged.push(`${daemonTarget}.libnode`)
+  const sources = Object.entries({
+    arm64: environment.ORCA_SCRIPTC_DAEMON_ARM64,
+    x64: environment.ORCA_SCRIPTC_DAEMON_X64
+  }).filter((entry) => entry[1])
+  if (sources.length === 0) {
+    sources.push([
+      resolveScriptcMacArch(environment),
+      environment.ORCA_SCRIPTC_DAEMON ?? '/tmp/daemon-entry'
+    ])
+  }
+  const staged = []
+  for (const [arch, daemonSource] of sources) {
+    const stagingDir = resolve(cwd, `out/native/scriptc-daemon-${arch}`)
+    const daemonTarget = join(stagingDir, 'daemon-entry')
+    rmSync(stagingDir, { recursive: true, force: true })
+    mkdirSync(dirname(daemonTarget), { recursive: true })
+    copyFileSync(daemonSource, daemonTarget)
+    chmodSync(daemonTarget, 0o755)
+    staged.push(daemonTarget)
+    const islandSource = `${daemonSource}.libnode`
+    if (existsSync(islandSource)) {
+      cpSync(islandSource, `${daemonTarget}.libnode`, { recursive: true, verbatimSymlinks: true })
+      staged.push(`${daemonTarget}.libnode`)
+    }
   }
   return staged
 }
