@@ -117,7 +117,7 @@ jobs:
           )
           web_url=$(node -e 'for (const line of require("fs").readFileSync(process.argv[1],"utf8").split("\n")) { try { const row=JSON.parse(line); if (row.type==="orca_server_ready" && row.pairing?.webClientUrl) { console.log(row.pairing.webClientUrl); process.exit(0) } } catch {} } process.exit(1)' "$profile/server.log")
           curl -fsS "$web_url" | grep -qi '<html'
-          node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(s.runtimeState!=="ready"||s.graphState!=="ready") throw new Error(`status not ready: ${JSON.stringify(s)}`); console.log("native cli+webapp smoke passed")' "$profile/status.json"
+          node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(s.result?.runtime?.state!=="ready"||s.result?.graph?.state!=="ready") throw new Error(`status not ready: ${JSON.stringify(s)}`); console.log("native cli+webapp smoke passed")' "$profile/status.json"
 
       - name: Upload the CLI+webapp artifact
         uses: actions/upload-artifact@v7
