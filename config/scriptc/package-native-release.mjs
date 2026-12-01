@@ -21,7 +21,7 @@ const outputDir = resolve(
 )
 const backend = process.env.ORCA_SCRIPTC_BACKEND ?? '/tmp/orca-orcad-bundle-native'
 const cli = process.env.ORCA_SCRIPTC_CLI ?? '/tmp/orca-cli-native'
-const daemon = process.env.ORCA_SCRIPTC_DAEMON ?? '/tmp/orca-daemon-native'
+const daemon = process.env.ORCA_SCRIPTC_DAEMON ?? '/tmp/daemon-entry'
 const nodeRuntime = resolve(
   process.env.ORCA_SCRIPTC_NODE_RUNTIME ??
     join(root, 'out/node-runtime-cache/node-v24.22.3-linux-x64/bin/node')
@@ -86,9 +86,9 @@ if (existsSync(`${cli}.libnode`)) {
     verbatimSymlinks: true
   })
 }
-cpSync(daemon, join(outputDir, 'orca-daemon-native'))
+cpSync(daemon, join(outputDir, 'daemon-entry'))
 if (existsSync(`${daemon}.libnode`)) {
-  cpSync(`${daemon}.libnode`, join(outputDir, 'orca-daemon-native.libnode'), {
+  cpSync(`${daemon}.libnode`, join(outputDir, 'daemon-entry.libnode'), {
     recursive: true,
     verbatimSymlinks: true
   })
@@ -97,7 +97,7 @@ mkdirSync(join(outputDir, 'node-runtime'), { recursive: true })
 cpSync(nodeRuntime, join(outputDir, 'node-runtime/node'))
 cpSync(join(root, 'out/web'), join(outputDir, 'web'), { recursive: true })
 dedupeHardlinks(outputDir)
-for (const file of ['orca-orcad-native', 'orca', 'orca-daemon-native', 'node-runtime/node']) {
+for (const file of ['orca-orcad-native', 'orca', 'daemon-entry', 'node-runtime/node']) {
   chmodSync(join(outputDir, file), 0o755)
 }
 writeFileSync(

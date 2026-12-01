@@ -31,7 +31,7 @@ export function stageScriptcLinuxArtifacts({
     return []
   }
   const staged = []
-  const daemonSource = environment.ORCA_SCRIPTC_DAEMON ?? '/tmp/orca-daemon-native'
+  const daemonSource = environment.ORCA_SCRIPTC_DAEMON ?? '/tmp/daemon-entry'
   const daemonTarget = resolve(cwd, 'out/main/daemon-entry')
   mkdirSync(dirname(daemonTarget), { recursive: true })
   copyFileSync(daemonSource, daemonTarget)

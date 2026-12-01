@@ -158,11 +158,11 @@ if (selected.includes('orcad-bundle-island')) {
     join(root, 'config/scriptc/orcad-bundle-island-host.mjs'),
     join(bundledBackendRoot, 'island-host.mjs')
   )
-  if (existsSync('/tmp/orca-daemon-native')) {
-    cpSync('/tmp/orca-daemon-native', join(bundledBackendRoot, 'daemon-entry'))
+  if (existsSync('/tmp/daemon-entry')) {
+    cpSync('/tmp/daemon-entry', join(bundledBackendRoot, 'daemon-entry'))
     chmodSync(join(bundledBackendRoot, 'daemon-entry'), 0o755)
-    if (existsSync('/tmp/orca-daemon-native.libnode')) {
-      cpSync('/tmp/orca-daemon-native.libnode', join(bundledBackendRoot, 'daemon-entry.libnode'), {
+    if (existsSync('/tmp/daemon-entry.libnode')) {
+      cpSync('/tmp/daemon-entry.libnode', join(bundledBackendRoot, 'daemon-entry.libnode'), {
         recursive: true,
         verbatimSymlinks: true
       })
@@ -216,7 +216,7 @@ if (selected.includes('daemon') || selected.includes('orcad')) {
 const entries = {
   cli: ['config/scriptc/cli-island/index.mjs', '/tmp/orca-cli-native'],
   'cli-static': ['config/scriptc/cli-esm/index.mjs', '/tmp/orca-cli-static-native'],
-  daemon: ['config/scriptc/daemon-island/index.mjs', '/tmp/orca-daemon-native'],
+  daemon: ['config/scriptc/daemon-island/index.mjs', '/tmp/daemon-entry'],
   'daemon-static': ['config/scriptc/daemon-esm/index.mjs', '/tmp/orca-daemon-static-native'],
   orcad: ['config/scriptc/orcad-esm/index.mjs', '/tmp/orca-orcad-native'],
   'orcad-island': ['config/scriptc/orcad-island/index.mjs', '/tmp/orca-orcad-island-native'],
