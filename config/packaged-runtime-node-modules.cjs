@@ -38,6 +38,7 @@ const PACKAGED_RUNTIME_PACKAGE_ROOTS = [
   '@anthropic-ai/claude-agent-sdk',
   '@linear/sdk',
   '@orca/process-host',
+  '@orca/windows-security',
   '@parcel/watcher',
   'electron-updater',
   'i18next',
@@ -63,8 +64,7 @@ const WORKSPACE_WINDOWS_ADDON_BINARIES = [
 const WINDOWS_PACKAGED_RUNTIME_PACKAGE_ROOTS = [
   '@vscode/windows-process-tree',
   '@orca/windows-notifications',
-  '@orca/windows-registry',
-  '@orca/windows-security'
+  '@orca/windows-registry'
 ]
 
 const NODE_PTY_PREBUILD_PREFIX_BY_PLATFORM = {

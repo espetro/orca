@@ -25,8 +25,9 @@ const UNCAPPED_MAIN_ROLES: ReadonlySet<WorkerThreadRole> = new Set([
 
 /** Only Electron's main process shares its cage with the app; utility and child processes own theirs. */
 function defaultHeapLimit(role: WorkerThreadRole): { maxOldGenerationSizeMb?: number } {
-  // scriptc: Node's Process type has no Electron `type`; Reflect.get preserves the same ordinary property read.
-  return Reflect.get(process, 'type') === 'browser' && !UNCAPPED_MAIN_ROLES.has(role)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Electron adds an optional process.type property at runtime; absent reads remain undefined.
+  return (process as NodeJS.Process & { type?: unknown }).type === 'browser' &&
+    !UNCAPPED_MAIN_ROLES.has(role)
     ? { maxOldGenerationSizeMb: MAIN_WORKER_HEAP_LIMIT_MB }
     : {}
 }

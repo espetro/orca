@@ -183,14 +183,22 @@ function readDaemonEndpointEntryIdentity(socketPath: string): DaemonSocketIdenti
   }
 }
 
+function errorCode(error: unknown): unknown {
+  if (typeof error !== 'object' || error === null) {
+    return undefined
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the object check above makes this optional system-error property read safe.
+  return (error as { code?: unknown }).code
+}
+
 /** Some FUSE filesystems support sockets and rename but reject hard links. */
 function isLinkUnsupportedError(error: unknown): boolean {
-  const code = typeof error === 'object' && error !== null ? Reflect.get(error, 'code') : undefined
+  const code = errorCode(error)
   return code === 'EPERM' || code === 'EOPNOTSUPP' || code === 'ENOTSUP' || code === 'ENOSYS'
 }
 
 function isFileExistsError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && Reflect.get(error, 'code') === 'EEXIST'
+  return errorCode(error) === 'EEXIST'
 }
 
 export function readDaemonSocketIdentity(socketPath: string): DaemonSocketIdentity | null {
@@ -225,5 +233,5 @@ export function readDaemonEndpointOwnershipState(
 }
 
 function isMissingFileError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && Reflect.get(error, 'code') === 'ENOENT'
+  return errorCode(error) === 'ENOENT'
 }

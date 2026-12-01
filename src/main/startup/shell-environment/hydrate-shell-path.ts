@@ -150,17 +150,14 @@ function spawnShellAndReadPath(shell: string): Promise<HydrationResult> {
 
     let child: ChildProcess
     try {
-      // scriptc: Reflect.apply keeps the island function dynamic in emitted JavaScript; spawnProcess already runs unbound.
-      child = Reflect.apply(spawnProcess, undefined, [
-        {
-          program: shell,
-          args: probe.args,
-          // Preserve environment for rc setup while suppressing noisy shell stderr and ignoring stdin.
-          env: shellProbeEnv(),
-          stdio: ['ignore', 'pipe', 'ignore'],
-          detached: probe.detached
-        }
-      ])
+      child = spawnProcess({
+        program: shell,
+        args: probe.args,
+        // Preserve environment for rc setup while suppressing noisy shell stderr and ignoring stdin.
+        env: shellProbeEnv(),
+        stdio: ['ignore', 'pipe', 'ignore'],
+        detached: probe.detached
+      })
     } catch {
       // Synchronous spawn failure (for example Store pwsh EPERM) must reach fallback selection.
       resolve({ segments: [], ok: false, failureReason: 'spawn_error' })

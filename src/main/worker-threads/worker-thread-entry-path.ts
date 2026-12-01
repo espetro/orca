@@ -29,8 +29,9 @@ export function resolveMainBundleDir(moduleDir: string): string {
 }
 
 export function currentWorkerEntryLayout(moduleDir: string): WorkerEntryLayout {
-  // scriptc: Node's Process type has no Electron resourcesPath; Reflect.get preserves the ordinary property read.
-  const resourcesPath: unknown = Reflect.get(process, 'resourcesPath')
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Electron adds an optional process.resourcesPath property at runtime; absent reads remain undefined.
+  const resourcesPath: unknown = (process as NodeJS.Process & { resourcesPath?: unknown })
+    .resourcesPath
   return {
     isPackaged: hasAppEnvironment() && getAppEnvironment().isPackaged(),
     resourcesPath: typeof resourcesPath === 'string' ? resourcesPath : undefined,
