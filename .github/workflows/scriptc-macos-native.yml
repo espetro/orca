@@ -49,8 +49,12 @@ jobs:
           cd /tmp/scriptc-mac-packs
           npm pack \
             "@scriptc/llvm-darwin-${{ matrix.arch }}@0.4.17" \
-            "@scriptc/runtime-darwin-${{ matrix.arch }}@0.4.17" \
-            "@scriptc/libnode-darwin-${{ matrix.arch }}@0.4.17"
+            "@scriptc/runtime-darwin-${{ matrix.arch }}@0.4.17"
+          pack_base=https://github.com/espetro/scriptc/releases/download/v0.4.17-orca-native.1
+          pack_name=scriptc-libnode-darwin-${{ matrix.arch }}-24.22.3.tgz
+          curl -fL --retry 3 -o "$pack_name" "$pack_base/$pack_name"
+          curl -fL --retry 3 -o "$pack_name.sha256" "$pack_base/$pack_name.sha256"
+          shasum -a 256 -c "$pack_name.sha256"
           extract_pack() {
             local kind=$1
             local stage
@@ -61,7 +65,10 @@ jobs:
           }
           extract_pack llvm
           extract_pack runtime
-          extract_pack libnode
+          stage=$(mktemp -d)
+          tar -xzf "$pack_name" -C "$stage"
+          cp -R "$stage/package/" "$GITHUB_WORKSPACE/scriptc/packages/libnode-darwin-${{ matrix.arch }}/"
+          rm -rf "$stage"
 
       - name: Build the scriptc compiler
         shell: bash
