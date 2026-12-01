@@ -1,8 +1,15 @@
 // Loaded inside the scriptc Node island; the production bundle keeps Orca's backend out of the static graph.
-import { createRequire } from 'node:module'
+import { createRequire, enableCompileCache } from 'node:module'
 import { join } from 'node:path'
 
 const requireHere = createRequire(import.meta.url)
+if (process.env.ORCA_USER_DATA) {
+  try {
+    enableCompileCache(join(process.env.ORCA_USER_DATA, 'scriptc-compile-cache'))
+  } catch {
+    // Cache availability must not change runtime startup.
+  }
+}
 
 function writeProcessArgv(scriptName, args) {
   process.argv = [
