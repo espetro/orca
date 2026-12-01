@@ -82,6 +82,9 @@ export async function startNodeScript(args) {
     console.error('orca scriptc node shim requires a script path or -e source')
     return { exitCode: 1 }
   }
+  if (scriptPath.endsWith('/daemon-entry.js') || scriptPath === 'daemon-entry.js') {
+    return startDaemon(scriptArgs)
+  }
   writeProcessArgv(scriptPath, scriptArgs)
   requireHere(scriptPath)
   await waitForEmbeddedExit()
