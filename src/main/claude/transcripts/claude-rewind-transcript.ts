@@ -10,7 +10,7 @@ import {
 } from '../../worker-threads/worker-thread-entry-path'
 import { durableWriteTempPath } from '../../filesystem/durable-file-write'
 import type { ClaudeForkCheckpoint } from './claude-conversation-fork-boundary'
-import type { ClaudeConversationForkWork } from './claude-conversation-fork-worker-entry'
+import type { ClaudeConversationForkWork } from './claude-conversation-fork-worker-entry.ts'
 
 type ConversationCopy = {
   sessionId: string
@@ -143,6 +143,6 @@ export function spawnClaudeConversationWorker(workerData: unknown) {
   ].find(existsSync)
   const entry = installed
     ? installed
-    : new URL('./claude-conversation-fork-worker-entry', import.meta.url)
+    : new URL('./claude-conversation-fork-worker-entry.ts', import.meta.url)
   return spawnHeavyWorker(entry, { name: 'orca-claude-rewind-transcript', workerData })
 }

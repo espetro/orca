@@ -4,6 +4,8 @@ import {
   existsSync,
   mkdirSync,
   symlinkSync,
+  readdirSync,
+  statSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
@@ -22,6 +24,22 @@ if (targets.length === 0) {
   )
 }
 const selected = targets.includes('all') ? ['cli', 'daemon', 'orcad-thin', 'orcad-island'] : targets
+
+function syncExecutableModes(sourceDir, targetDir) {
+  for (const entry of readdirSync(sourceDir, { withFileTypes: true })) {
+    const source = join(sourceDir, entry.name)
+    const target = join(targetDir, entry.name)
+    if (entry.isDirectory()) {
+      if (existsSync(target)) {
+        syncExecutableModes(source, target)
+      }
+      continue
+    }
+    if (existsSync(target) && (statSync(source).mode & 0o111) !== 0) {
+      chmodSync(target, 0o755)
+    }
+  }
+}
 
 function run(command, args, env = {}) {
   console.log(`+ ${command} ${args.join(' ')}`)
@@ -94,10 +112,10 @@ if (selected.includes('orcad') || selected.includes('orcad-island')) {
 if (selected.includes('orcad-thin')) {
   emittedDirs.push('out-orcad-thin-esm')
 }
-run(node, [
-  'config/scriptc/prepare-emitted-esm.mjs',
-  ...emittedDirs.filter((dir) => existsSync(join(root, dir)))
-])
+const preparedEmittedDirs = emittedDirs.filter((dir) => existsSync(join(root, dir)))
+if (preparedEmittedDirs.length > 0) {
+  run(node, ['config/scriptc/prepare-emitted-esm.mjs', ...preparedEmittedDirs])
+}
 
 if (selected.includes('cli')) {
   const cliRoot = join(root, 'out-esm')
@@ -113,6 +131,37 @@ if (selected.includes('cli')) {
   symlinkSync('../../out-esm', link, process.platform === 'win32' ? 'junction' : 'dir')
   writeFileSync(join(cliRoot, 'orca'), '')
   chmodSync(join(cliRoot, 'orca'), 0o755)
+}
+
+if (selected.includes('orcad-bundle-island')) {
+  const bundledBackendRoot = join(root, 'out-scriptc-orcad-bundle')
+  rmSync(bundledBackendRoot, { recursive: true, force: true })
+  cpSync(join(root, 'out/orcad'), bundledBackendRoot, { recursive: true, verbatimSymlinks: true })
+  for (const marker of ['.runtime-node', '.server-target', '.version']) {
+    rmSync(join(bundledBackendRoot, marker), { force: true })
+  }
+  cpSync(
+    join(root, 'config/scriptc/orcad-bundle-island-host.mjs'),
+    join(bundledBackendRoot, 'island-host.mjs')
+  )
+  if (existsSync('/tmp/orca-daemon-native')) {
+    cpSync('/tmp/orca-daemon-native', join(bundledBackendRoot, 'daemon-entry'))
+    chmodSync(join(bundledBackendRoot, 'daemon-entry'), 0o755)
+  }
+  writeFileSync(
+    join(bundledBackendRoot, 'package.json'),
+    `${JSON.stringify({ name: '@orca/orcad-backend', type: 'commonjs' }, null, 2)}
+`
+  )
+  const scopedDir = join(root, 'node_modules/@orca')
+  mkdirSync(scopedDir, { recursive: true })
+  const link = join(scopedDir, 'orcad-backend')
+  rmSync(link, { recursive: true, force: true })
+  symlinkSync(
+    '../../out-scriptc-orcad-bundle',
+    link,
+    process.platform === 'win32' ? 'junction' : 'dir'
+  )
 }
 
 if (selected.includes('orcad-island')) {
@@ -150,6 +199,7 @@ const entries = {
   daemon: ['config/scriptc/daemon-esm/index.mjs', '/tmp/orca-daemon-native'],
   orcad: ['config/scriptc/orcad-esm/index.mjs', '/tmp/orca-orcad-native'],
   'orcad-island': ['config/scriptc/orcad-island/index.mjs', '/tmp/orca-orcad-island-native'],
+  'orcad-bundle-island': ['config/scriptc/orcad-island/index.mjs', '/tmp/orca-orcad-bundle-native'],
   'orcad-thin': ['config/scriptc/orcad-thin-esm/index.mjs', '/tmp/orca-orcad-thin-native']
 }
 const compileOrder = [...selected].sort((a, b) => (a === 'daemon' ? -1 : b === 'daemon' ? 1 : 0))
@@ -179,7 +229,9 @@ for (const target of compileOrder) {
       'release',
       '--strip',
       '--libnode',
-      target === 'orcad-island' || target === 'cli' ? 'beside' : libnode
+      target === 'orcad-island' || target === 'orcad-bundle-island' || target === 'cli'
+        ? 'beside'
+        : libnode
     ],
     {
       NODE_OPTIONS: '--max-old-space-size=16384',
@@ -195,9 +247,12 @@ for (const target of compileOrder) {
       SCRIPTC_TIMING: '1'
     }
   )
-  if (target === 'orcad-island') {
-    // scriptc: package snapshots do not preserve the daemon executable bit.
-    chmodSync(`${entry[1]}.libnode/modules/repos/orca/out-orcad-esm/out/main/daemon-entry`, 0o755)
+  if (target === 'orcad-bundle-island') {
+    // scriptc: package snapshots do not preserve executable bits.
+    syncExecutableModes(
+      join(root, 'out-scriptc-orcad-bundle'),
+      `${entry[1]}.libnode/modules/repos/orca/out-scriptc-orcad-bundle`
+    )
   }
   console.log(`${target} scriptc wall seconds: ${((Date.now() - targetStarted) / 1000).toFixed(1)}`)
 }

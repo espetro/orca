@@ -21,7 +21,7 @@ export type NamedSerializer = { name: string; create: () => SerializeAddon }
 
 function loadSerializerBuild(name: string, path: string): NamedSerializer {
   const loaded: { SerializeAddon: typeof SerializeAddon } = createRequire(
-    new URL('../../serialize-grid-roundtrip', import.meta.url)
+    new URL('../../serialize-grid-roundtrip.ts', import.meta.url)
   )(path)
   return { name, create: () => new loaded.SerializeAddon() }
 }

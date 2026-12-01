@@ -7,6 +7,8 @@
     "checkJs": false,
     "noImplicitReturns": false,
     "noUnusedLocals": false,
-    "noUnusedParameters": false
+    "noUnusedParameters": false,
+    "noEmit": true,
+    "rootDir": "../../.."
   }
 }

@@ -75,7 +75,7 @@ export function useMarkdownPreviewDocument(
     const load = (): void => {
       try {
         client = new MarkdownPreviewDocumentClient(
-          new Worker(new URL('./markdown-preview-document.worker', import.meta.url), {
+          new Worker(new URL('./markdown-preview-document.worker.ts', import.meta.url), {
             type: 'module'
           }),
           fail

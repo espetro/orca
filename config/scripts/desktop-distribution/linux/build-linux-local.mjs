@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { chmodSync, copyFileSync, mkdirSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 
 const SUPPORTED_ARCHES = new Set(['x64', 'arm64'])
 
@@ -18,6 +19,24 @@ export function resolveLinuxBuildArch({
     )
   }
   return arch
+}
+
+/** Stage optional scriptc-native binaries immediately before packaging; out/ is rebuilt before this script runs. */
+export function stageScriptcLinuxArtifacts({
+  environment = process.env,
+  cwd = resolve(import.meta.dirname, '../../../..')
+} = {}) {
+  if (environment.ORCA_SCRIPTC_NATIVE_RELEASE !== '1') {
+    return []
+  }
+  const staged = []
+  const daemonSource = environment.ORCA_SCRIPTC_DAEMON ?? '/tmp/orca-daemon-native'
+  const daemonTarget = resolve(cwd, 'out/main/daemon-entry')
+  mkdirSync(dirname(daemonTarget), { recursive: true })
+  copyFileSync(daemonSource, daemonTarget)
+  chmodSync(daemonTarget, 0o755)
+  staged.push(daemonTarget)
+  return staged
 }
 
 export function buildLinuxElectronBuilderArgs(arch, extraArgs = []) {
@@ -52,6 +71,7 @@ export function runLocalLinuxBuild({
   } else {
     delete env.ORCA_LINUX_ARM64_RELEASE
   }
+  stageScriptcLinuxArtifacts({ environment, cwd })
   const pnpm = platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
   execFile(pnpm, buildLinuxElectronBuilderArgs(arch, extraArgs), {
     cwd,

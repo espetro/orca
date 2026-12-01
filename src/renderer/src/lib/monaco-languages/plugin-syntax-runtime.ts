@@ -20,7 +20,7 @@ function slotPool(): PluginSyntaxSlotPool<PluginSyntaxEngine> {
         languageId,
         load: async () => parsePluginSyntaxPayload(await window.api.plugins.loadSyntax(syntaxId)),
         createWorker: () =>
-          new Worker(new URL('./plugin-grammar.worker', import.meta.url), { type: 'module' }),
+          new Worker(new URL('./plugin-grammar.worker.ts', import.meta.url), { type: 'module' }),
         onFailure: (reason) => recordPluginSyntaxFailure(key, reason)
       })
     }

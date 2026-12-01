@@ -16,7 +16,7 @@ type Transport = { send: (message: unknown) => void; subscribe: (fn: (m: unknown
 type Listener = (event: { isTrusted: boolean } & Record<string, unknown>) => void
 
 const preloadSource = buildSync({
-  entryPoints: [fileURLToPath(new URL('../../plugin-frame-guest', import.meta.url))],
+  entryPoints: [fileURLToPath(new URL('../../plugin-frame-guest.ts', import.meta.url))],
   bundle: true,
   platform: 'node',
   format: 'cjs',

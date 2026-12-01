@@ -6,13 +6,13 @@ import { describe, expect, it } from 'vitest'
 // window-wide outage store again, since each such subscriber woke on every pane's outage change.
 const sourcePath = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url))
 
-const REMOVED_MODULES = ['./remote-server-outage-signals', './remote-server-pane-retries']
+const REMOVED_MODULES = ['./remote-server-outage-signals.ts', './remote-server-pane-retries.ts']
 
 const SUBSCRIBER_SOURCES = [
   '../../../../tab-bar/terminal-tabs/SortableTab.tsx',
   '../../../../terminal/workbench/TerminalSurface.tsx',
   '../../remote-runtime/recovery/TerminalPaneRecoveryPortals.tsx',
-  './remote-server-notice-claims'
+  './remote-server-notice-claims.ts'
 ]
 
 const REMOVED_SUBSCRIBERS = [

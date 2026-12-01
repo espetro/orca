@@ -38,14 +38,14 @@ describe('shouldExcludeQuickOpenRelPath', () => {
 
 describe('normalizeQuickOpenRgLine', () => {
   it('keeps cwd-relative dot-dot-prefixed names but rejects parent escapes', () => {
-    expect(normalizeQuickOpenRgLine('./..fixtures/a', { kind: 'cwd-relative' })).toBe(
+    expect(normalizeQuickOpenRgLine('./..fixtures/a.ts', { kind: 'cwd-relative' })).toBe(
       '..fixtures/a.ts'
     )
     expect(normalizeQuickOpenRgLine('..env', { kind: 'cwd-relative' })).toBe('..env')
     expect(normalizeQuickOpenRgLine('..workspace/file.ts', { kind: 'cwd-relative' })).toBe(
       '..workspace/file.ts'
     )
-    expect(normalizeQuickOpenRgLine('../outside', { kind: 'cwd-relative' })).toBeNull()
+    expect(normalizeQuickOpenRgLine('../outside.ts', { kind: 'cwd-relative' })).toBeNull()
     expect(normalizeQuickOpenRgLine('..', { kind: 'cwd-relative' })).toBeNull()
   })
 

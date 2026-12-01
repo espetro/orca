@@ -6,7 +6,7 @@ import type {
 import { CsvPreviewError } from '../../csv-preview-error'
 
 export class CsvPreviewWorkerClient {
-  private worker = new Worker(new URL('./csv-preview.worker', import.meta.url), {
+  private worker = new Worker(new URL('./csv-preview.worker.ts', import.meta.url), {
     type: 'module'
   })
   private nextId = 0

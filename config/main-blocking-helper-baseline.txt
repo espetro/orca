@@ -16,8 +16,7 @@
 7 src/main/agent-hooks/installation/configuration/hooks-json-write.ts
 2 src/main/agent-hooks/installation/local-agent-cli-presence.ts
 1 src/main/agent-hooks/installation/managed-agent-hook-controls.ts
-1 src/main/agent-hooks/installation/scripts/managed-hook-script-refresh.ts
-6 src/main/agent-hooks/installation/scripts/managed-hook-script-write.ts
+5 src/main/agent-hooks/installation/scripts/managed-hook-script-write.ts
 1 src/main/agent-hooks/server/server-opencode-binder.ts
 1 src/main/agent-hooks/server/server-runtime-env.ts
 1 src/main/agent-hooks/server/server-status-hook-lifecycle.ts
@@ -61,7 +60,7 @@
 1 src/main/antigravity/native-account-host.ts
 4 src/main/antigravity/native-credential-backend.ts
 1 src/main/antigravity/native-file-credentials.ts
-12 src/main/antigravity/native-windows-credentials.ts
+3 src/main/antigravity/native-windows-credentials.ts
 1 src/main/antigravity/native-wsl-credentials.ts
 6 src/main/artifacts/artifact-cloud-auth-context.ts
 7 src/main/artifacts/artifact-cloud-service.ts
@@ -73,7 +72,7 @@
 1 src/main/automations/external-managers/scoped-external-automations.ts
 1 src/main/automations/launch/automation-run-setup-skip.ts
 1 src/main/avatar-generation/avatar-generation-ipc.ts # per Generate click: the agent env prep commit-message generation shares; its sync read is a shell rc lookup for GROK_HOME only when it is unset
-5 src/main/backend/backend-entry.ts
+3 src/main/backend/backend-entry.ts
 11 src/main/backend/core-runtime-activation.ts
 2 src/main/backend/core-runtime.ts
 1 src/main/bots/bot-access-request-watch.ts
@@ -81,7 +80,6 @@
 1 src/main/bots/bot-group-store.ts # createBotGroupTables at store open (one-shot startup); its SQL is in main-blocking-sqlite-baseline
 1 src/main/bots/bot-items-link-join.ts
 1 src/main/bots/bot-look-around-store.ts
-1 src/main/bots/bot-memory-history.ts
 1 src/main/bots/bot-package-apply.ts
 14 src/main/bots/bot-tool-credentials.ts # +1 botToolCredentialFingerprints: botToolCredentialsFingerprint split so one store read serves every credential; +1 botToolCredentialsReader: one store read serves every sign-in and saved-value lookup of a list, check or write
 5 src/main/bots/bot-tool-details.ts # +1 botToolDetailsOf: readBotToolDetails split so the host MCP list masks one id-keyed read; +2 withSavedBotToolHeaders moved from bot-tool-credentials.ts (its row went 16 to 14), read per edit
@@ -152,7 +150,7 @@
 1 src/main/browser/routing/local-host-partitions/local-ssh-browser-partition-bindings.ts # moved with the jar binding code from local-ssh-browser-partitions.ts
 1 src/main/browser/routing/local-host-partitions/local-ssh-browser-partitions.ts
 1 src/main/browser/routing/local-host-partitions/wsl-host-browser-route-partition.ts
-4 src/main/browser/routing/partitions/browser-route-partition-binding-store.ts
+3 src/main/browser/routing/partitions/browser-route-partition-binding-store.ts
 5 src/main/browser/routing/partitions/browser-route-partition-pending-deletes.ts
 2 src/main/browser/routing/partitions/browser-route-partition-storage-dependencies.ts
 3 src/main/browser/routing/partitions/browser-route-partition-storage-runtime.ts
@@ -363,7 +361,6 @@
 1 src/main/connector-cloud/connector-cloud.ts
 3 src/main/connector-cloud/connector-host-install.ts
 7 src/main/connector-cloud/connector-token-mint.ts
-1 src/main/connector-cloud/connector-turn-outbox-file.ts # Windows only: the addon load (realpathSync, once per process) and a sync DACL read per staged file, plus a second after a failed check; I/O is async
 6 src/main/copilot/hook-service.ts
 4 src/main/core-desktop/desktop-core-composition.ts # moved unchanged from main-process-ready-runtime.ts (one-shot startup composition)
 1 src/main/core-desktop/desktop-core-shutdown.ts # moved unchanged from main-process-quit.ts (one-shot quit metadata clear)
@@ -373,7 +370,6 @@
 2 src/main/crash-reporting/process-exits/process-gone-diagnostics.ts
 1 src/main/crash-reporting/process-exits/process-gone-recorder.ts
 2 src/main/crash-reporting/reports/crash-feedback-diagnostic-bundle.ts
-1 src/main/crash-reporting/reports/crash-report-store.ts
 1 src/main/cursor-accounts/status.ts
 6 src/main/cursor/hook-service.ts
 3 src/main/daemon/admission/automatic-work-run-marker-store.ts
@@ -386,7 +382,7 @@
 1 src/main/daemon/endpoint/identity/daemon-process-inspection.ts
 4 src/main/daemon/endpoint/identity/daemon-process-start-time.ts
 6 src/main/daemon/endpoint/publication/daemon-endpoint-lifecycle.ts
-6 src/main/daemon/endpoint/publication/daemon-endpoint-ownership.ts
+10 src/main/daemon/endpoint/publication/daemon-endpoint-ownership.ts # why: endpoint publication/recovery is one-shot daemon startup ownership work; scriptc moves stat identity through the same synchronous island boundary
 1 src/main/daemon/endpoint/publication/daemon-private-file-modes.ts
 3 src/main/daemon/endpoint/publication/daemon-socket-endpoint-path.ts
 4 src/main/daemon/executable-host/linux/daemon-appimage-generation-launch.ts
@@ -412,7 +408,7 @@
 7 src/main/daemon/launch/daemon-generation-liveness.ts
 3 src/main/daemon/launch/daemon-launch-paths.ts
 1 src/main/daemon/launch/daemon-launched-child-spawn.ts
-8 src/main/daemon/launch/daemon-launched-child.ts
+9 src/main/daemon/launch/daemon-launched-child.ts # why: daemon launch is one-shot startup process supervision; the direct native daemon readiness probe reuses the same synchronous artifact checks
 19 src/main/daemon/launch/daemon-out-of-process-launcher.ts
 5 src/main/daemon/launch/daemon-protocol-cleanup.ts
 13 src/main/daemon/launch/daemon-replacement-preflight.ts
@@ -490,10 +486,9 @@
 3 src/main/ephemeral-vm/workspace-suspend.ts
 8 src/main/external-editors/external-editor-launch.ts
 1 src/main/external-editors/remote-ssh-editor-launch.ts
-23 src/main/filesystem/atomic-file-publication.ts
+20 src/main/filesystem/atomic-file-publication.ts
 5 src/main/filesystem/durable-file-write.ts
 2 src/main/filesystem/local-file-io/filesystem-path-containment.ts
-7 src/main/filesystem/owner-only-durable-file-write.ts # Windows only: the addon load (realpathSync, once per process) and a sync DACL read per staged file, plus a second after a failed check; I/O is async
 4 src/main/filesystem/rolling-file-backup.ts # stageRollingFileBackup + commit (same sync copy and rename); the staged-copy rmSync moved into removeFileWithWindowsRetry so Windows AV locks are retried
 1 src/main/foreign-sqlite-readers/foreign-sqlite-reader-entry-path.ts
 6 src/main/foreign-sqlite-readers/foreign-sqlite-reader-spawn.ts # +1: readOpenCodeGoCredential moves the OpenCode Go credential SQLite reads off main (opencode-go-api-key-source.ts was 4 sync SQLite uses); its only sync step is the entry stat at worker spawn
@@ -551,7 +546,7 @@
 2 src/main/host/deferred-secret-protection-report.ts
 1 src/main/host/electron-speech-services.ts
 1 src/main/host/secret-protection-report.ts
-11 src/main/index.ts
+9 src/main/index.ts
 2 src/main/ipc/accounts/codex-accounts.ts
 1 src/main/ipc/accounts/codex-config-sync.ts
 1 src/main/ipc/accounts/cursor-accounts.ts
@@ -814,7 +809,7 @@
 2 src/main/opencode/opencode-pty-launch.ts
 3 src/main/opencode/startup-prompts/opencode-startup-prompt-installer.ts
 10 src/main/opencode/status-hooks/hook-service.ts
-2 src/main/opencode/status-hooks/legacy-plugin-acl-retry.ts
+1 src/main/opencode/status-hooks/legacy-plugin-acl-retry.ts
 2 src/main/opencode/status-hooks/opencode-overlay-manifest.ts
 7 src/main/opencode/status-hooks/opencode-plugin-config-writer.ts
 1 src/main/opencode/status-hooks/overlay-dir-gc-lifecycle.ts
@@ -867,7 +862,7 @@
 1 src/main/orcad/browser-providers/orcad-browser-startup.ts
 1 src/main/orcad/browser-providers/orcad-sidecar-runtime-client.ts
 7 src/main/orcad/credentials/orcad-plaintext-credential-migration.ts
-7 src/main/orcad/credentials/orcad-secret-key-record.ts
+6 src/main/orcad/credentials/orcad-secret-key-record.ts
 10 src/main/orcad/credentials/orcad-secret-key-resolution.ts
 2 src/main/orcad/credentials/orcad-secret-store-startup.ts
 3 src/main/orcad/credentials/orcad-secret-store.ts
@@ -892,7 +887,6 @@
 1 src/main/orcad/host-runtime/orcad-session-search.ts
 1 src/main/orcad/host-runtime/orcad-speech-services.ts
 2 src/main/orcad/host-runtime/orcad-wsl-host-login-environment.ts
-1 src/main/orcad/instance-lock/orcad-data-root-privacy.ts
 6 src/main/orcad/instance-lock/orcad-instance-lock-hold.ts # journal legacy retirement: <=2 reads of the small (64 KiB-capped) profile lock file per attempt; attempts back off 1m->1h and stop once retired or refused
 14 src/main/orcad/instance-lock/orcad-instance-lock-reclaim.ts
 1 src/main/orcad/instance-lock/orcad-instance-lock-record.ts
@@ -1123,7 +1117,6 @@
 1 src/main/runtime/files/file-target.ts
 1 src/main/runtime/files/paths/orca-runtime-read-kitty-file.ts
 1 src/main/runtime/files/staged-file-save-commands.ts
-1 src/main/runtime/files/staged-file-saves.ts
 2 src/main/runtime/files/watch/file-watches.ts
 16 src/main/runtime/host-instance-identity.ts
 3 src/main/runtime/hosts/platform-probe/host-descriptor.ts
@@ -1372,14 +1365,12 @@
 4 src/main/startup/shell-environment/windows-shell-path-hydration.ts
 1 src/main/startup/uninstall/agent-hooks-uninstall-preflight.ts
 1 src/main/startup/uninstall/wsl-holder-uninstall-preflight.ts
-3 src/main/startup/windows-install-permissions/windows-install-dir-acl-probe.ts
+1 src/main/startup/windows-install-permissions/windows-install-dir-acl-probe.ts
 13 src/main/startup/windows-install-permissions/windows-install-dir-acl-recovery.ts
-4 src/main/startup/windows-install-permissions/windows-install-dir-package-acl-grant.ts
+1 src/main/startup/windows-install-permissions/windows-install-dir-package-acl-grant.ts
 5 src/main/startup/windows-install-permissions/windows-install-dir-package-acl-repair.ts
-1 src/main/startup/windows-startup/windows-isolated-spawner.ts
 2 src/main/startup/windows-startup/windows-renderer-runtime-files.ts
-1 src/main/startup/windows-startup/windows-std-handle-inheritance.ts
-6 src/main/startup/windows-startup/windows-user-data-acl.ts
+3 src/main/startup/windows-startup/windows-user-data-acl.ts
 1 src/main/stats/collector.ts
 1 src/main/text-generation/agent-generation-request.ts
 1 src/main/text-generation/commit-message-text-generation.ts
@@ -1426,7 +1417,6 @@
 1 src/main/window/desktop-integration/custom-app-icon.ts
 2 src/main/window/desktop-integration/macos-press-and-hold-default.ts
 1 src/main/windows/windows-administrator-restart.ts
-2 src/main/windows/windows-directory-acl.ts
 1 src/main/windows/windows-job-object.ts # the windows-process-tree loader: one cached readFileSync per process (relay addon check)
 12 src/main/windows/windows-process-table.ts # the windows-process-tree loader: one cached readFileSync per process (relay addon check)
 3 src/main/worker-threads/forked-child-entry-path.ts
@@ -1561,10 +1551,9 @@
 2 src/shared/remote-runtime/serve-supervisor/serve-user-data-path.ts
 1 src/shared/secure-storage/bounded-secure-json-file.ts
 1 src/shared/secure-storage/secure-file-async-write.ts # Windows only: the ACL addon creates restricted files synchronously, so the async writer falls back to writeSecureFile there
-19 src/shared/secure-storage/secure-file.ts
-6 src/shared/secure-storage/secure-path-windows-acl.ts
-2 src/shared/secure-storage/windows-security-addon.ts
+17 src/shared/secure-storage/secure-file.ts
 3 src/shared/shell/command-resolution/cli-fs-reads.ts # sync runner for CLI lookups; isNativeExecutable moved here from node-cli-command-resolution (16 -> 13) so withCliRuntimeOnPath has an async form
 13 src/shared/shell/command-resolution/node-cli-command-resolution.ts
 1 src/shared/shell/command-resolution/nvm-version-directories.ts
 1 src/shared/shell/launch/startup-command-staging.ts
+6 src/main/orcad/native-thin/native-thin-orcad.ts # why: thin native proof server performs only one-shot startup metadata/socket preparation
