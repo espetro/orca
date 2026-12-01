@@ -321,7 +321,11 @@ for (const target of compileOrder) {
     )
   }
   if (target === 'runtime') {
-    for (const copy of ['/tmp/orca-orcad-bundle-native', '/tmp/orca-cli-native']) {
+    for (const copy of [
+      '/tmp/orca-orcad-bundle-native',
+      '/tmp/orca-cli-native',
+      '/tmp/orca-node'
+    ]) {
       cpSync(entry[1], copy)
       chmodSync(copy, 0o755)
     }
