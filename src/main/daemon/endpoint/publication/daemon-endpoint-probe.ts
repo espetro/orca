@@ -1,4 +1,4 @@
-import { connect } from 'node:net'
+import { createConnection } from 'node:net'
 import { lstatSync } from 'node:fs'
 
 const ENDPOINT_PROBE_TIMEOUT_MS = 500
@@ -28,12 +28,12 @@ export function probeSocketConnect(socketPath: string): Promise<SocketProbeOutco
         return
       }
     }
-    const sock = connect({ path: socketPath })
+    // scriptc: use the supported Unix-socket entry point; object options and listener removal are not lowered.
+    const sock = createConnection(socketPath)
     let settled = false
     const cleanup = (): void => {
       clearTimeout(timer)
-      sock.off('connect', onConnect)
-      sock.off('error', onError)
+      // scriptc: the socket is destroyed after settlement; listener removal is not lowered.
     }
     const settle = (result: SocketProbeOutcome): void => {
       if (settled) {

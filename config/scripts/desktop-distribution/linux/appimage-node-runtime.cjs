@@ -1,12 +1,21 @@
 // Stage pinned Linux Node before glibc-floor checks; deb/rpm remove it via fpm, while AppImage needs it because mounted files can vanish.
-const { chmodSync, copyFileSync, mkdirSync } = require('node:fs')
-const { join, resolve } = require('node:path')
+const {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync
+} = require('node:fs')
+const { dirname, join, resolve } = require('node:path')
 const { pathToFileURL } = require('node:url')
 const {
   APPIMAGE_NODE_RUNTIME_FPM_EXCLUDE,
   APPIMAGE_NODE_RUNTIME_SEGMENTS,
   appImageNodeRuntimeTarget
 } = require('../../../../src/shared/desktop-distribution/appimage/appimage-node-runtime.ts')
+const { NODE_RUNTIME_PIN } = require('../../../../src/shared/node-runtime/node-runtime-pin.ts')
 const {
   runTerminalHostRoundTrip
 } = require('../runtime-verification/verify-packaged-daemon-entry.cjs')
@@ -31,7 +40,35 @@ async function placeAppImageNodeRuntime(resourcesDir, arch, ensureNode = ensureP
   }
   const destination = join(resourcesDir, ...APPIMAGE_NODE_RUNTIME_SEGMENTS)
   mkdirSync(join(destination, '..'), { recursive: true })
-  copyFileSync(await ensureNode(target), destination)
+  const sharedLauncher = join(resourcesDir, 'scriptc-daemon', 'node-shared-launcher')
+  const sharedLibnode = join(
+    resourcesDir,
+    'scriptc-daemon',
+    'daemon-entry.libnode',
+    'libnode.so.137'
+  )
+  if (existsSync(sharedLauncher) && existsSync(sharedLibnode)) {
+    const manifestPath = join(
+      resourcesDir,
+      'scriptc-daemon',
+      'daemon-entry.libnode',
+      'manifest.json'
+    )
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    if (manifest.nodeVersion !== NODE_RUNTIME_PIN.version) {
+      throw new Error(
+        `[appimage-node-runtime] scriptc libnode ${manifest.nodeVersion} does not match pinned Node ${NODE_RUNTIME_PIN.version}`
+      )
+    }
+    copyFileSync(sharedLauncher, destination)
+    rmSync(join(dirname(destination), 'libnode.so.137'), { force: true })
+    symlinkSync(
+      join('..', '..', 'scriptc-daemon', 'daemon-entry.libnode', 'libnode.so.137'),
+      join(dirname(destination), 'libnode.so.137')
+    )
+  } else {
+    copyFileSync(await ensureNode(target), destination)
+  }
   chmodSync(destination, 0o755)
   return destination
 }

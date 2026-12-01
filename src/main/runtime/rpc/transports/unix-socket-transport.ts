@@ -101,18 +101,17 @@ export class UnixSocketTransport implements RpcTransport {
     let oversized = false
     // One controller per in-flight dispatch: close aborts all, but completing one must not cancel siblings.
     const inflight = new Set<() => void>()
-    // Byte silence does not mean death during slow dispatch; suspend idle reap until pending work completes. Local kernel close detects dead peers.
-    const rearmIdleTimer = (): void => {
-      if (!socket.destroyed) {
-        socket.setTimeout(inflight.size > 0 ? 0 : RUNTIME_RPC_SOCKET_IDLE_TIMEOUT_MS)
-      }
-    }
-
+    // Byte silence during slow dispatch is not death; only an idle socket without pending work is reaped.
     socket.setEncoding('utf8')
     socket.setNoDelay(true)
-    socket.setTimeout(RUNTIME_RPC_SOCKET_IDLE_TIMEOUT_MS, () => {
-      socket.destroy()
-    })
+    const reapIdleSocket = (): void => {
+      if (inflight.size === 0) {
+        socket.destroy()
+        return
+      }
+      socket.setTimeout(RUNTIME_RPC_SOCKET_IDLE_TIMEOUT_MS, reapIdleSocket)
+    }
+    socket.setTimeout(RUNTIME_RPC_SOCKET_IDLE_TIMEOUT_MS, reapIdleSocket)
     socket.on('error', () => {
       socket.destroy()
     })
@@ -147,7 +146,7 @@ export class UnixSocketTransport implements RpcTransport {
         const rawMessage = buffer.slice(0, newlineIndex).trim()
         buffer = buffer.slice(newlineIndex + 1)
         if (rawMessage) {
-          this.dispatchMessage(socket, rawMessage, inflight, rearmIdleTimer)
+          this.dispatchMessage(socket, rawMessage, inflight)
         }
         newlineIndex = buffer.indexOf('\n')
       }
@@ -156,12 +155,7 @@ export class UnixSocketTransport implements RpcTransport {
   }
 
   // Only opted-in long polls arm keepalives; short RPCs pay no timer cost (design §3.1).
-  private dispatchMessage(
-    socket: Socket,
-    rawMessage: string,
-    inflight: Set<() => void>,
-    rearmIdleTimer: () => void
-  ): void {
+  private dispatchMessage(socket: Socket, rawMessage: string, inflight: Set<() => void>): void {
     let replied = false
     let keepaliveTimer: NodeJS.Timeout | null = null
     // Each dispatch owns abort/timer cleanup; socket close runs all without affecting already-completed siblings.
@@ -180,11 +174,9 @@ export class UnixSocketTransport implements RpcTransport {
         abortController.abort()
       }
       inflight.delete(abortDispatch)
-      rearmIdleTimer()
     }
     const abortDispatch = (): void => cleanupDispatch(true)
     inflight.add(abortDispatch)
-    rearmIdleTimer()
 
     const reply = (response: string): void => {
       if (replied) {

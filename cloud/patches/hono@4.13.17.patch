@@ -1,0 +1,17 @@
+diff --git a/dist/router/reg-exp-router/router.js b/dist/router/reg-exp-router/router.js
+index 10f1c75e64a73d8f220a6db9e3446666ace3294d..dfb62551694cd02cfce443ec98b236fac318cb9a 100644
+--- a/dist/router/reg-exp-router/router.js
++++ b/dist/router/reg-exp-router/router.js
+@@ -75,7 +75,11 @@ var RegExpRouter = class {
+ 			const data = indexes.sort((a, b) => a - b).map((i) => entries[i]);
+ 			if (index === -1) {
+ 				const last = Math.max(-1, ...data.flatMap(([, map]) => Object.values(map)));
+-				staticMap[path] = [data, last === -1 ? emptyParam : path.match(regexp).slice(0, last + 1)];
++				const matched = path.match(regexp);
++				staticMap[path] = [
++					data,
++					last === -1 || matched === null ? emptyParam : matched.slice(0, last + 1)
++				];
+ 			} else handlerData[index] = data;
+ 		}
+ 		return [

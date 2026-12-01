@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 
 const SUPPORTED_ARCHES = new Set(['x64', 'arm64'])
 
@@ -18,6 +19,58 @@ export function resolveLinuxBuildArch({
     )
   }
   return arch
+}
+
+/** Stage optional scriptc-native binaries immediately before packaging; out/ is rebuilt before this script runs. */
+export function stageScriptcLinuxArtifacts({
+  environment = process.env,
+  cwd = resolve(import.meta.dirname, '../../../..')
+} = {}) {
+  if (environment.ORCA_SCRIPTC_NATIVE_RELEASE !== '1') {
+    return []
+  }
+  const staged = []
+  const daemonSource = environment.ORCA_SCRIPTC_DAEMON ?? '/tmp/daemon-entry'
+  const stagingDir = resolve(cwd, 'out/native/scriptc-daemon')
+  const daemonTarget = join(stagingDir, 'daemon-entry')
+  rmSync(resolve(cwd, 'out/main/daemon-entry'), { force: true })
+  rmSync(resolve(cwd, 'out/main/daemon-entry.libnode'), { recursive: true, force: true })
+  rmSync(stagingDir, { recursive: true, force: true })
+  mkdirSync(dirname(daemonTarget), { recursive: true })
+  copyFileSync(daemonSource, daemonTarget)
+  chmodSync(daemonTarget, 0o755)
+  staged.push(daemonTarget)
+  const daemonIslandSource = `${daemonSource}.libnode`
+  const daemonIslandTarget = `${daemonTarget}.libnode`
+  if (existsSync(daemonIslandSource)) {
+    cpSync(daemonIslandSource, daemonIslandTarget, { recursive: true, verbatimSymlinks: true })
+    staged.push(daemonIslandTarget)
+    const libnode = join(daemonIslandTarget, 'libnode.so.137')
+    const launcherSource = resolve(
+      cwd,
+      'config/scripts/desktop-distribution/linux/node-shared-launcher.c'
+    )
+    const launcherTarget = join(stagingDir, 'node-shared-launcher')
+    if (existsSync(libnode) && existsSync(launcherSource)) {
+      const zig = environment.ORCA_ZIG ?? environment.SCRIPTC_ZIG ?? 'zig'
+      const arch = environment.ORCA_LINUX_BUILD_ARCH ?? process.arch
+      const zigTarget = arch === 'arm64' ? 'aarch64-linux-gnu.2.31' : 'x86_64-linux-gnu.2.31'
+      execFileSync(zig, [
+        'cc',
+        '-target',
+        zigTarget,
+        '-O2',
+        launcherSource,
+        libnode,
+        '-Wl,-rpath,$ORIGIN',
+        '-o',
+        launcherTarget
+      ])
+      chmodSync(launcherTarget, 0o755)
+      staged.push(launcherTarget)
+    }
+  }
+  return staged
 }
 
 export function buildLinuxElectronBuilderArgs(arch, extraArgs = []) {
@@ -52,6 +105,7 @@ export function runLocalLinuxBuild({
   } else {
     delete env.ORCA_LINUX_ARM64_RELEASE
   }
+  stageScriptcLinuxArtifacts({ environment, cwd })
   const pnpm = platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
   execFile(pnpm, buildLinuxElectronBuilderArgs(arch, extraArgs), {
     cwd,

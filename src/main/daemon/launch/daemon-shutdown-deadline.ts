@@ -1,4 +1,5 @@
 import type { DaemonFileLog } from '../observability/daemon-file-log'
+import { unrefTimer } from '../../../shared/timers/unref-timer'
 
 export const DAEMON_SHUTDOWN_TIMEOUT_MS = 5_000
 
@@ -23,7 +24,7 @@ export function createDaemonShutdownDeadline(
         liveSessions()?.killLiveSessionGroupsSync()
         exit()
       }, DAEMON_SHUTDOWN_TIMEOUT_MS)
-      timer.unref()
+      unrefTimer(timer)
     },
     cancel: () => {
       clearTimeout(timer)

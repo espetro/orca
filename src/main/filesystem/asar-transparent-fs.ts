@@ -19,7 +19,8 @@ let resolved: NativeFs | undefined
 function loadOriginalFs(): typeof nodeFs {
   try {
     // Resolve lazily: original-fs exists only in Electron; plain Node's fs is already unpatched.
-    return createRequire(__filename)('original-fs')
+    // scriptc: original-fs is an Electron builtin, so resolution does not depend on this module's filename.
+    return createRequire(process.cwd())('original-fs')
   } catch {
     return nodeFs
   }
@@ -40,8 +41,11 @@ function nativeFs(): NativeFs {
 
 // Why no win32 gate: OS-provided paths like import/upload sources are never inside an archive.
 /** `fs.promises.rm` that sees a `*.asar` as the file it is rather than as a directory. */
-export const rm: typeof nodeFs.promises.rm = (path, options) =>
-  nativeFs().promises.rm(path, options)
+// scriptc: the wide fs.rm type has no lowering across the island boundary; Orca passes string paths.
+export const rm = (
+  path: string,
+  options?: { recursive?: boolean; force?: boolean; maxRetries?: number; retryDelay?: number }
+): Promise<void> => nativeFs().promises.rm(path, options)
 export const readdir = (path: string): Promise<string[]> => nativeFs().promises.readdir(path)
 export const readdirWithFileTypes = (path: string): Promise<nodeFs.Dirent[]> =>
   nativeFs().promises.readdir(path, { withFileTypes: true })

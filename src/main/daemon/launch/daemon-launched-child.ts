@@ -7,15 +7,20 @@ import {
   spawnDaemonChildProcess,
   type DaemonChildSpawnOptions
 } from './daemon-launched-child-spawn'
-import { parseDaemonReadyIdentity } from '../endpoint/identity/daemon-ready-identity'
+import {
+  parseDaemonReadyIdentity,
+  type DaemonReadyIdentity
+} from '../endpoint/identity/daemon-ready-identity'
+import { watchDirectDaemonReadyIdentity } from './daemon-direct-ready-watch'
+import { terminateLaunchedDaemonChild } from './daemon-launched-child-termination'
+
 import { unlinkOwnedDaemonPidFile } from './daemon-spawner'
-import { childProcessHasExited } from '@orca/process-host/process-tree-termination'
 import { watchLaunchedDaemonExit } from './daemon-exit-record'
+
+export { terminateLaunchedDaemonChild } from './daemon-launched-child-termination'
 
 /** Default readiness IPC budget; callers may allow longer. */
 export const DAEMON_CHILD_STARTUP_TIMEOUT_MS = 10_000
-const DAEMON_CHILD_TERMINATION_GRACE_MS = 5_000
-const DAEMON_CHILD_FORCE_EXIT_WAIT_MS = 1_000
 const STARTUP_STDERR_MAX_BYTES = 8192
 
 export class DaemonEndpointUnavailableError extends Error {
@@ -29,6 +34,8 @@ export class DaemonEndpointUnavailableError extends Error {
 
 /** Startup cleanup failed; the child may still be alive. */
 class DaemonStartupCleanupError extends AggregateError {}
+
+type DirectDaemonReadyIdentity = DaemonReadyIdentity
 
 export type LaunchedDaemonChild = {
   child: ChildProcess
@@ -121,22 +128,25 @@ async function launchDaemonChildAttempt(
   // A live stderr pipe retains the parent event loop and blocks Electron exit.
   const releaseStderr = (): void => {
     collectingStderr = false
-    child.stderr?.off('data', onStartupStderr)
+    child.stderr?.removeListener('data', onStartupStderr)
     child.stderr?.destroy()
   }
 
   let launchedIdentity: DaemonEndpointIdentity | null = null
   let endpointOccupied = false
+  const directDaemonEntry = !options.forkEntryPath.endsWith('.js')
   const startupSignal = new Promise<void>((resolve, reject) => {
     let timer: ReturnType<typeof setTimeout> | undefined
+    let readinessWatcher: { close(): void } | undefined
     let settled = false
     function cleanupStartupListeners(): void {
       if (timer) {
         clearTimeout(timer)
       }
-      child.off('message', onReadyMessage)
-      child.off('error', onStartupError)
-      child.off('exit', onStartupExit)
+      readinessWatcher?.close()
+      child.removeListener('message', onReadyMessage)
+      child.removeListener('error', onStartupError)
+      child.removeListener('exit', onStartupExit)
     }
     async function fail(error: Error): Promise<void> {
       if (settled) {
@@ -170,6 +180,27 @@ async function launchDaemonChildAttempt(
       }
       reject(startupError)
     }
+    function ready(readyIdentity: DirectDaemonReadyIdentity): void {
+      if (settled) {
+        return
+      }
+      launchedIdentity = {
+        ...readyIdentity,
+        launchNonce
+      }
+      settled = true
+      // Release listeners so they do not retain the launch closure.
+      cleanupStartupListeners()
+      // Release parent event-loop references while the detached daemon keeps running.
+      releaseStderr()
+      if (child.connected) {
+        child.disconnect()
+      }
+      child.unref()
+      watchLaunchedDaemonExit(child, readyIdentity.pid)
+      resolve()
+    }
+
     function onReadyMessage(msg: unknown): void {
       if (!msg || typeof msg !== 'object') {
         return
@@ -183,28 +214,13 @@ async function launchDaemonChildAttempt(
         return
       }
       if (type === 'ready') {
-        if (settled) {
-          return
-        }
         // Match hello against the daemon's own identity; child.pid may still identify a wrapper.
         const readyIdentity = parseDaemonReadyIdentity(msg)
         if (!readyIdentity) {
           void fail(new Error('Daemon readiness identity is incomplete'))
           return
         }
-        launchedIdentity = {
-          ...readyIdentity,
-          launchNonce
-        }
-        settled = true
-        // Release listeners so they do not retain the launch closure.
-        cleanupStartupListeners()
-        // Release parent event-loop references while the detached daemon keeps running.
-        releaseStderr()
-        child.disconnect()
-        child.unref()
-        watchLaunchedDaemonExit(child, readyIdentity.pid)
-        resolve()
+        ready(readyIdentity)
       }
     }
 
@@ -227,6 +243,10 @@ async function launchDaemonChildAttempt(
     child.on('message', onReadyMessage)
     child.on('error', onStartupError)
     child.on('exit', onStartupExit)
+    if (directDaemonEntry) {
+      // scriptc: a direct native daemon has no readiness IPC; its pid artifact is published only after endpoint ownership.
+      readinessWatcher = watchDirectDaemonReadyIdentity(options, ready, onStartupError)
+    }
   })
 
   try {
@@ -241,70 +261,4 @@ async function launchDaemonChildAttempt(
     throw new Error('Daemon readiness identity is incomplete')
   }
   return { child, identity: launchedIdentity }
-}
-
-/** On failure, signal child.pid: systemd-run --scope execs the daemon in place, without an intermediate child. */
-export async function terminateLaunchedDaemonChild(child: ChildProcess): Promise<void> {
-  try {
-    if (childProcessHasExited(child)) {
-      return
-    }
-    await new Promise<void>((resolve, reject) => {
-      let gracefulTimer: ReturnType<typeof setTimeout>
-      let forcedTimer: ReturnType<typeof setTimeout> | undefined
-      let settled = false
-      const finish = (error?: unknown): void => {
-        if (settled) {
-          return
-        }
-        settled = true
-        clearTimeout(gracefulTimer)
-        if (forcedTimer) {
-          clearTimeout(forcedTimer)
-        }
-        child.off('exit', onExit)
-        if (error) {
-          reject(error)
-        } else {
-          resolve()
-        }
-      }
-      const onExit = (): void => finish()
-      child.on('exit', onExit)
-      gracefulTimer = setTimeout(() => {
-        if (child.pid) {
-          try {
-            process.kill(child.pid, 'SIGKILL')
-          } catch (error) {
-            finish(isNoSuchProcessError(error) ? undefined : error)
-            return
-          }
-        }
-        if (!settled) {
-          forcedTimer = setTimeout(
-            () => finish(new Error('Daemon did not exit after SIGKILL')),
-            DAEMON_CHILD_FORCE_EXIT_WAIT_MS
-          )
-        }
-      }, DAEMON_CHILD_TERMINATION_GRACE_MS)
-      if (child.pid) {
-        try {
-          process.kill(child.pid, 'SIGTERM')
-        } catch (error) {
-          finish(isNoSuchProcessError(error) ? undefined : error)
-        }
-      } else {
-        finish()
-      }
-    })
-  } finally {
-    if (child.connected) {
-      child.disconnect()
-    }
-    child.unref()
-  }
-}
-
-function isNoSuchProcessError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ESRCH'
 }

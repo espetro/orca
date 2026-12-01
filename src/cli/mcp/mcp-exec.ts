@@ -4,6 +4,8 @@
 // values never sit in the agent's config, its command line or its own environment.
 import { isAbsolute, resolve } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
+// scriptc: keep island exports in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../shared/scriptc/scriptc-dynamic-value'
 import type { McpServerConnection } from '../../shared/mcp-servers/mcp-servers'
 import { encodeMcpEnvPairs } from '../../shared/mcp-servers/mcp-env-pairs'
 import { resolveCliCommand } from '../../shared/shell/command-resolution/node-cli-command-resolution'
@@ -61,7 +63,7 @@ function executablePath(command: string, env: NodeJS.ProcessEnv, cwd: string): s
 /** Runs the server as a child and passes its exit on, for a platform with no execve. */
 function runAsWrapper(server: CommandServer, env: NodeJS.ProcessEnv, cwd: string): Promise<void> {
   return new Promise((done, fail) => {
-    const child = spawnProcess({
+    const child = scriptcDynamicValue(spawnProcess)({
       // Node finds `npx` only as `npx.cmd`; the resolved path lets process-host run it through cmd.
       program: executablePath(server.command, env, cwd),
       args: server.args,

@@ -45,7 +45,7 @@ export function createStaleIfErrorJWKSet(
     if (stale?.fetchedAt !== uat) stale = { fetchedAt: uat, keys: createLocalJWKSet(jwks) }
     return stale.keys
   }
-  const getKey: JWTVerifyGetKey = async (protectedHeader, token) => {
+  const verify: JWTVerifyGetKey = async (protectedHeader, token) => {
     const keys = staleKeys()
     if (keys && failedAt !== undefined && Date.now() - failedAt < FETCH_RETRY_AFTER_MS) {
       return await keys(protectedHeader, token)
@@ -63,5 +63,10 @@ export function createStaleIfErrorJWKSet(
       return await fallback(protectedHeader, token)
     }
   }
-  return Object.assign(getKey, { jwks: () => remote.jwks(), reload: () => remote.reload() })
+  // `Object.assign` has no native lowering: the two members are the whole difference from the
+  // verifier itself, so they are set on the function directly.
+  let getKey: RelayJWKSet = verify as RelayJWKSet
+  getKey.jwks = () => remote.jwks()
+  getKey.reload = () => remote.reload()
+  return getKey
 }

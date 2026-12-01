@@ -129,6 +129,11 @@ const isMacRelease = process.env.ORCA_MAC_RELEASE === '1' || isMacHourly || isMa
 const isLinuxArm64Release = process.env.ORCA_LINUX_ARM64_RELEASE === '1'
 const localBuildVersion =
   isMacRelease || isWinDevChannel ? undefined : process.env.ORCA_LOCAL_BUILD_VERSION
+const requestedMacBuildArch = process.env.ORCA_MAC_BUILD_ARCH ?? null
+if (requestedMacBuildArch !== null && !['x64', 'arm64'].includes(requestedMacBuildArch)) {
+  throw new Error(`Unsupported macOS build architecture: ${requestedMacBuildArch}`)
+}
+const macTargetArchs = requestedMacBuildArch ? [requestedMacBuildArch] : ['x64', 'arm64']
 const isHourlyChannel = isMacHourly || isWinHourly
 const isAdhocChannel = isMacAdhoc || isWinAdhoc
 const devChannelBuildVersion = isHourlyChannel
@@ -182,12 +187,32 @@ const emojiShortcodeDatasetResource = {
 }
 // The native dependency rebuild runs after beforePack and replaces node-pty/build.
 const journalFileLockBuildDir = 'native/journal-file-lock/.build'
+const macScriptcDaemonStaged = ['x64', 'arm64'].some((arch) =>
+  existsSync(join(__dirname, '..', `out/native/scriptc-daemon-${arch}/daemon-entry`))
+)
+const scriptcDaemonExtraResources =
+  process.platform === 'darwin' && macScriptcDaemonStaged
+    ? [
+        {
+          from: 'out/native/scriptc-daemon-${arch}',
+          to: 'scriptc-daemon'
+        }
+      ]
+    : existsSync(join(__dirname, '..', 'out/native/scriptc-daemon/daemon-entry'))
+      ? [
+          {
+            from: 'out/native/scriptc-daemon',
+            to: 'scriptc-daemon'
+          }
+        ]
+      : []
 const commonExtraResources = [
   {
     from: `${journalFileLockBuildDir}/\${arch}`,
     to: 'bin',
     filter: ['journal-file-lock', 'journal-file-lock.exe']
   },
+  ...scriptcDaemonExtraResources,
   relayExtraResource,
   orcadTemplateExtraResource,
   orcadTemplateNodeModulesExtraResource,
@@ -301,10 +326,24 @@ module.exports = {
     // Why: the pinned Node a local orcad build references (~120 MB) and its download cache.
     '!out/runtimes{,/**/*}',
     '!out/node-runtime-cache{,/**/*}',
+    // scriptc build outputs ship through extraResources or external releases, never inside app.asar.
+    '!out/native{,/**/*}',
+    '!out/scriptc-native-*{,/**/*}',
+    '!out-esm{,/**/*}',
+    '!out-daemon-esm{,/**/*}',
+    '!out-orcad-esm{,/**/*}',
+    '!out-scriptc-orcad-bundle{,/**/*}',
     '!config{,/**/*}',
+    // A nested scriptc compiler checkout is a CI build input, never application code.
+    '!scriptc{,/**/*}',
     // Cloud services deploy separately; their sources are not desktop runtime resources.
     '!cloud{,/**/*}',
     // Release archives and other build staging are not runtime resources.
+    '!out/*.AppImage',
+    '!out/*.tar.gz',
+    '!out/*.tar.gz.sha256',
+    '!out/*.tar.zst',
+    '!out/*.tar.zst.sha256',
     '!.build{,/**/*}',
     // Worktree-local build, typecheck, test, and lint caches are development inputs.
     '!.cache{,/**/*}',
@@ -408,6 +447,8 @@ module.exports = {
     'out/main/backend/node-service-environment.js',
     'out/main/mcp-servers/agent-files/mcp-connect-bridge.js',
     'out/main/daemon-entry.js',
+    'out/main/daemon-entry',
+    'out/main/daemon-entry.libnode/**',
     'out/main/session-scanner-service-entry.js',
     'out/main/wsl-transcript-fs-process-entry.js',
     'out/main/foreign-sqlite-reader-entry.js',
@@ -810,11 +851,11 @@ module.exports = {
     target: [
       {
         target: 'dmg',
-        arch: ['x64', 'arm64']
+        arch: macTargetArchs
       },
       {
         target: 'zip',
-        arch: ['x64', 'arm64']
+        arch: macTargetArchs
       }
     ]
   },

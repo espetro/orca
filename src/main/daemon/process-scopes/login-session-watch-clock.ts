@@ -1,3 +1,5 @@
+import { unrefTimer } from '../../../shared/timers/unref-timer'
+
 export type LoginSessionWatchClock = {
   setTimeout(callback: () => void, delayMs: number): unknown
   clearTimeout(handle: unknown): void
@@ -8,7 +10,7 @@ export function createLoginSessionWatchClock(): LoginSessionWatchClock {
   return {
     setTimeout: (callback, delayMs) => {
       const timer = setTimeout(callback, delayMs)
-      timer.unref()
+      unrefTimer(timer)
       return timer
     },
     clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),

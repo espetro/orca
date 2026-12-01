@@ -1,0 +1,15 @@
+{
+  "extends": "../../../config/tsconfig.cli.json",
+  "include": ["index.mjs", "../../../out-orcad-esm/**/*.js"],
+  "exclude": [],
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noImplicitReturns": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noEmit": true,
+    "rootDir": "../../..",
+    "strict": true
+  }
+}

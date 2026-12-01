@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { connect } from 'node:net'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { ensurePrivateDir } from '../endpoint/publication/daemon-private-file-modes'
 import { scheduleTerminalHistoryPermissionRepair } from '../history/storage/terminal-history-permission-repair'
@@ -27,11 +27,26 @@ export function getDaemonHistoryDir(): string {
 }
 
 export function getDaemonEntryPath(): string {
+  // scriptc: headless native releases place the daemon outside the embedded island tree.
+  const scriptcOverride = process.env.ORCA_SCRIPTC_DAEMON
+  if (scriptcOverride) {
+    return scriptcOverride
+  }
   const appPath = getAppEnvironment().getAppPath()
   // Electron needs the unpacked script; packaged orcad has no asar to redirect.
   const basePath = appPath.includes('app.asar')
     ? appPath.replace('app.asar', 'app.asar.unpacked')
     : appPath
+  // scriptc: native packages carry the daemon as an executable sibling rather than a Node module.
+  const executableName = process.platform === 'win32' ? 'daemon-entry.exe' : 'daemon-entry'
+  const executableEntryPath = [
+    join(dirname(basePath), 'scriptc-daemon', executableName),
+    join(basePath, executableName),
+    join(basePath, 'out', 'main', executableName)
+  ].find(existsSync)
+  if (executableEntryPath) {
+    return executableEntryPath
+  }
   const directEntryPath = join(basePath, 'daemon-entry.js')
   return existsSync(directEntryPath)
     ? directEntryPath

@@ -29,12 +29,12 @@ export function resolveMainBundleDir(moduleDir: string): string {
 }
 
 export function currentWorkerEntryLayout(moduleDir: string): WorkerEntryLayout {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Electron adds an optional process.resourcesPath property at runtime; absent reads remain undefined.
+  const resourcesPath: unknown = (process as NodeJS.Process & { resourcesPath?: unknown })
+    .resourcesPath
   return {
     isPackaged: hasAppEnvironment() && getAppEnvironment().isPackaged(),
-    resourcesPath:
-      'resourcesPath' in process && typeof process.resourcesPath === 'string'
-        ? process.resourcesPath
-        : undefined,
+    resourcesPath: typeof resourcesPath === 'string' ? resourcesPath : undefined,
     moduleDir: resolveMainBundleDir(moduleDir)
   }
 }

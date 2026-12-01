@@ -173,8 +173,10 @@ export class AcpPromptTurns {
 export function acpTurnEndEvents(
   thread: string,
   turn: string,
-  { stopReason, at, durationMs, hookBlock }: AcpTurnEnding
+  ending: AcpTurnEnding
 ): ProviderTimelineEvent[] {
+  // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
+  const { stopReason, at, durationMs, hookBlock } = ending
   const end = acpTurnEnd(turn, hookBlock ? 'end_turn' : stopReason, at, durationMs)
   const body = hookBlock && hookOutcomeRowBody('blocked', [hookBlock.reason ?? ''])
   return body

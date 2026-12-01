@@ -19,7 +19,6 @@ import {
 } from '../host-catalog/runtime-environments'
 import {
   readEnvironmentStore,
-  readEnvironmentStoreSelection,
   readPersistedEnvironmentStore,
   writeEnvironmentStore
 } from './runtime-environment-store-file'
@@ -206,9 +205,8 @@ export function resolveEnvironment(
   userDataPath: string,
   selector: string
 ): KnownRuntimeEnvironment {
-  return readEnvironmentStoreSelection(userDataPath, {}, (store) =>
-    resolveEnvironmentFromStore(store, selector)
-  )
+  // scriptc: concrete reads avoid re-materializing a value through an erased generic selector.
+  return resolveEnvironmentFromStore(readEnvironmentStore(userDataPath, {}), selector)
 }
 
 export function resolveEnvironmentPairingOffer(

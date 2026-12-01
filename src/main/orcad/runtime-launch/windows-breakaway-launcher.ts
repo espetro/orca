@@ -103,7 +103,11 @@ export function parseWindowsBreakawayLaunchRequest(
 
 /** The staged addon's launcher, or why there is none. */
 export function loadWindowsBreakawayLauncher(
-  requireNative: (specifier: string) => unknown = createRequire(__filename),
+  requireNative: (specifier: string) => unknown = createRequire(
+    typeof module !== 'undefined' && typeof module.filename === 'string'
+      ? module.filename
+      : `${process.cwd()}/create-require.cjs`
+  ),
   platform: NodeJS.Platform = process.platform
 ): WindowsBreakawayLauncher | string {
   if (platform !== 'win32') {
@@ -255,7 +259,7 @@ export function runWindowsBreakawayLaunchIfRequested(
   const { report, exitCode } = launchOutsideJob(request, loadWindowsBreakawayLauncher(), {
     execPath: process.execPath,
     script: argv[1] ?? '',
-    cwd: process.cwd()
+    cwd: `${process.cwd()}/create-require.cjs`
   })
   // Why exit: nothing this one-shot mode loaded may keep the launching SSH exec open.
   process.stdout.write(`${formatWindowsBreakawayLaunchReport(contract, report)}\n`, () =>

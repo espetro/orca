@@ -149,7 +149,8 @@ export class LegacyProviderChild extends EventEmitter implements ProviderChild {
     }
     await this.failure
     await this.guardGroup(spawnFailure !== null)
-    await this.finish(code, signal, true)
+    // scriptc: Promise.resolve keeps the emitted-JavaScript await operand promise-shaped.
+    await Promise.resolve(this.finish(code, signal, true))
   }
 
   private async settleProcessless(
@@ -159,7 +160,8 @@ export class LegacyProviderChild extends EventEmitter implements ProviderChild {
     await this.failure
     // The supervisor never started, so it cannot have started a provider group.
     this.groupVerdict = 'exited'
-    await this.finish(code, signal, false)
+    // scriptc: Promise.resolve keeps the emitted-JavaScript await operand promise-shaped.
+    await Promise.resolve(this.finish(code, signal, false))
   }
 
   /** Raw SIGKILL or a crash leaves the detached group behind; only its proven leader authorizes a kill. */

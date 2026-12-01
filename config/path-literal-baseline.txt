@@ -13,3 +13,6 @@ config/scripts/workflow/source-routing/pr-code-change-scope.mjs src/shared/agent
 tests/e2e/cross-version-wire/release-checkouts/release-module-locations.ts src/main/runtime/rpc/methods/index.ts
 tests/e2e/cross-version-wire/release-checkouts/release-module-locations.ts src/renderer/src/runtime/remote-runtime-terminal-multiplexer.ts
 tests/e2e/terminal/performance/capture-opencode-tui-repro.mjs src/cli/cmd/tui/ui/spinner
+config/scriptc/build-native.mjs src/main/daemon/daemon-entry.js
+config/scriptc/daemon-island-host.mjs src/main/daemon/daemon-entry.js
+config/scriptc/orcad-island-host.mjs src/main/orcad/main.js

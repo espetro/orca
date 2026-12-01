@@ -7,8 +7,10 @@ const {
   mkdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync
 } = require('node:fs')
 const { builtinModules } = require('node:module')
@@ -289,11 +291,16 @@ function lipoArchsToNodeArchs(lipoOutput) {
 }
 
 /** Copies the pinned Node, the daemon JS with its packages, and this slice's node-pty. */
-function assembleMacTerminalHost({ appPath, nodeExecutable, iconPath, info }) {
+function assembleMacTerminalHost({ appPath, nodeExecutable, nodeRuntimeIsland, iconPath, info }) {
   const resourcesDir = join(appPath, 'Contents', 'Resources')
   const daemonOut = join(resourcesDir, 'app.asar.unpacked', 'out')
   const nodePty = join(resourcesDir, 'node_modules', 'node-pty')
-  for (const required of [join(daemonOut, 'main', 'daemon-entry.js'), nodePty, nodeExecutable]) {
+  for (const required of [
+    join(daemonOut, 'main', 'daemon-entry.js'),
+    nodePty,
+    nodeExecutable,
+    ...(nodeRuntimeIsland ? [nodeRuntimeIsland] : [])
+  ]) {
     if (!existsSync(required)) {
       throw new Error(`[macos-terminal-host] missing ${required}`)
     }
@@ -303,6 +310,17 @@ function assembleMacTerminalHost({ appPath, nodeExecutable, iconPath, info }) {
   mkdirSync(join(paths.bundle, 'Contents', 'MacOS'), { recursive: true })
   cpSync(nodeExecutable, paths.executable)
   chmodSync(paths.executable, 0o755)
+  if (nodeRuntimeIsland) {
+    // codesign --strict rejects helper symlinks escaping the nested bundle; keep the bytes inside it.
+    const islandTarget = join(paths.bundle, 'Contents', 'Resources', 'daemon-entry.libnode')
+    const islandLink = join(dirname(paths.executable), 'daemon-entry.libnode')
+    rmSync(islandTarget, { recursive: true, force: true })
+    rmSync(islandLink, { recursive: true, force: true })
+    mkdirSync(dirname(islandTarget), { recursive: true })
+    renameSync(nodeRuntimeIsland, islandTarget)
+    symlinkSync(relative(dirname(paths.executable), islandTarget), islandLink, 'dir')
+    symlinkSync(relative(dirname(nodeRuntimeIsland), islandTarget), nodeRuntimeIsland, 'dir')
+  }
   // Strip local symbols before UUID rewrite/signing; keep global exports for N-API/node-pty.
   spawnChecked('/usr/bin/strip', ['-x', paths.executable])
   // Terminals' responsible process is this helper, and stock Node's UUID is shared by every install of that build (#21988).
@@ -365,14 +383,24 @@ async function buildMacTerminalHost({
   signCode
 }) {
   const { NODE_RUNTIME_DARWIN_MINIMUM_OS } = await loadNodeRuntimePin()
+  const scriptcNodeExecutable = join(
+    appPath,
+    'Contents',
+    'Resources',
+    'scriptc-daemon',
+    'daemon-entry'
+  )
+  const useScriptcRuntime = process.env.ORCA_SCRIPTC_NATIVE_RELEASE === '1'
+  const minimumOs = useScriptcRuntime ? '14.0' : NODE_RUNTIME_DARWIN_MINIMUM_OS
   const paths = assembleMacTerminalHost({
     appPath,
-    nodeExecutable: await pinnedDarwinNode(arch),
+    nodeExecutable: useScriptcRuntime ? scriptcNodeExecutable : await pinnedDarwinNode(arch),
+    nodeRuntimeIsland: useScriptcRuntime ? `${scriptcNodeExecutable}.libnode` : undefined,
     iconPath,
     info: buildMacTerminalHostInfo({
       appInfo: readPlist(join(appPath, 'Contents', 'Info.plist')),
       usageDescriptions,
-      minimumOs: NODE_RUNTIME_DARWIN_MINIMUM_OS
+      minimumOs
     })
   })
   await signCode(paths.ptyNode, {})
@@ -400,7 +428,8 @@ function hasAllowJitEntitlement(bundle) {
 
 /** Fails packaging on any layout, plist, OS floor, architecture or signature drift. */
 async function verifyMacTerminalHost({ appPath, arch, usageDescriptions, expectedTeamId }) {
-  const { NODE_RUNTIME_DARWIN_MINIMUM_OS: minimumOs } = await loadNodeRuntimePin()
+  const { NODE_RUNTIME_DARWIN_MINIMUM_OS: nodeMinimumOs } = await loadNodeRuntimePin()
+  const minimumOs = process.env.ORCA_SCRIPTC_NATIVE_RELEASE === '1' ? '14.0' : nodeMinimumOs
   const paths = macTerminalHostPaths(appPath)
   const problems = []
   for (const key of ['executable', 'icon', 'entry', 'outPackageJson', 'ptyNode', 'spawnHelper']) {

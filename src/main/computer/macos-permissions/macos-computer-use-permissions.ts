@@ -158,10 +158,12 @@ async function launchSetupHelper(
 
 async function openComputerUsePermissionsAsync(
   permissionId: ComputerUsePermissionId | undefined,
-  { locale, skipGranted }: { locale?: string; skipGranted?: boolean },
+  options: { locale?: string; skipGranted?: boolean },
   seq: number,
   generation: number
 ): Promise<ComputerUsePermissionSetupResult> {
+  // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
+  const { locale, skipGranted } = options
   assertTeamAllowsComputerUse()
   if (process.platform !== 'darwin') {
     return {

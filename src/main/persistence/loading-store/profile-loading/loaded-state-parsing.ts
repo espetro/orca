@@ -245,7 +245,10 @@ export class LoadedStateParsingOperations {
 
     // The retired upgrade tip's audience record is dropped from saved state.
     const loaded: PersistedState & { nativeChatUpgradeTipAudience?: unknown } = result
-    const { nativeChatUpgradeTipAudience: retiredUpgradeTipAudience, ...current } = loaded
+    // scriptc: copy-then-delete keeps the emitted object rest away from a nullable inference.
+    const current = { ...loaded }
+    const retiredUpgradeTipAudience = current.nativeChatUpgradeTipAudience
+    delete current.nativeChatUpgradeTipAudience
     if (retiredUpgradeTipAudience !== undefined) {
       this.runtime.loadNeedsSave = true
     }

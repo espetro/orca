@@ -16,7 +16,11 @@ export async function journalLegacyFileLockPath(): Promise<string> {
   if (layout.isPackaged && layout.resourcesPath) {
     return join(layout.resourcesPath, 'bin', name)
   }
-  const require = createRequire(__filename)
+  const require = createRequire(
+    typeof module !== 'undefined' && typeof module.filename === 'string'
+      ? module.filename
+      : `${process.cwd()}/create-require.cjs`
+  )
   const staged = join(dirname(require.resolve('node-pty/package.json')), 'build', 'Release', name)
   try {
     await access(staged)

@@ -225,11 +225,14 @@ function dispatch(): void {
     if (current.worker) {
       current.worker.postMessage(request)
     } else {
-      const ready = runInline
-        ? Promise.resolve(runInline)
-        : import('./runtime-environment-store-batch.js').then(
-            (module) => (runInline = module.runEnvironmentStoreBatch)
-          )
+      // scriptc: narrow through a local so the function never reaches the boundary as a union with undefined.
+      const inline = runInline
+      const ready = inline
+        ? Promise.resolve(inline)
+        : import('./runtime-environment-store-batch.js').then((module) => {
+            runInline = module.runEnvironmentStoreBatch
+            return module.runEnvironmentStoreBatch
+          })
       void ready
         .then((run) => receive(current, structuredClone(run(request))))
         .catch((error) => fail(current, error instanceof Error ? error : new Error(String(error))))

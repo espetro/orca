@@ -10,7 +10,7 @@ import {
 } from '../../worker-threads/worker-thread-entry-path'
 import { durableWriteTempPath } from '../../filesystem/durable-file-write'
 import type { ClaudeForkCheckpoint } from './claude-conversation-fork-boundary'
-import type { ClaudeConversationForkWork } from './claude-conversation-fork-worker-entry'
+import type { ClaudeConversationForkWork } from './claude-conversation-fork-worker-entry.ts'
 
 type ConversationCopy = {
   sessionId: string

@@ -495,7 +495,7 @@ function parseEdgeConfig(
     allowHosts: hostIdList(parsed.ORCA_RELAY_EDGE_ALLOW_HOSTS, 'ORCA_RELAY_EDGE_ALLOW_HOSTS'),
     allowUsers: userIdList(parsed.ORCA_RELAY_EDGE_ALLOW_USERS),
     denyHosts: hostIdList(parsed.ORCA_RELAY_EDGE_DENY_HOSTS, 'ORCA_RELAY_EDGE_DENY_HOSTS'),
-    regions: new Set(regions),
+    regions: new Set<RelayRegion>(regions),
     ...(parsed.ORCA_RELAY_EDGE_EXPORT_SKIP_AFTER_MS === undefined
       ? {}
       : { exportSkipAfterMs: parsed.ORCA_RELAY_EDGE_EXPORT_SKIP_AFTER_MS })

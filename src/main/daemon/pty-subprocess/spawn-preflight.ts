@@ -1,6 +1,5 @@
 import type * as pty from 'node-pty'
 import { statSync } from 'node:fs'
-import { release } from 'node:os'
 import { getCmdExePath } from '../../../shared/shell/launch/windows-batch-spawn'
 import {
   ensureNodePtySpawnHelperExecutable,
@@ -15,18 +14,14 @@ import { TerminalAttachCanceledError, DaemonProtocolError } from '../protocol/da
 
 import { checkDaemonAsyncIo } from '../health/daemon-async-io-probe'
 import { spawnWithSystemConptyFallback } from '../../windows/bundled-conpty-fallback'
+import { runNodePtyHealthProbeInIsland } from './node-pty-island-spawn'
+import { readProcessSystemVersion } from './process-system-version-island'
 
 export const PTY_SPAWN_HEALTH_TIMEOUT_MS = 4_000
 
-async function loadNodePty(): Promise<typeof pty> {
-  return import('node-pty')
-}
-
 function daemonEnvironmentDiagSuffix(): string {
   const orca = process.env.ORCA_APP_VERSION?.trim() || '0.0.0-dev'
-  const systemVersion =
-    (process as NodeJS.Process & { getSystemVersion?: () => string }).getSystemVersion?.() ||
-    release()
+  const systemVersion = readProcessSystemVersion()
   return ` (orca: ${orca}, arch: ${process.arch}, platform: ${process.platform} ${systemVersion})`
 }
 
@@ -39,6 +34,10 @@ function formatMissingDaemonPathError(kind: 'helper' | 'cwd', path: string): Dae
   )
 }
 
+/**
+ * scriptc: emitted JS keeps this parameter type for the fs.statSync overload.
+ * @param {string | undefined} path
+ */
 function isExistingDirectory(path: string | undefined): path is string {
   if (!path) {
     return false
@@ -181,15 +180,39 @@ export async function runPtySpawnHealthProbe(
     process.platform === 'win32'
       ? { file: getCmdExePath(), args: ['/d', '/c', 'exit', '0'] }
       : { file: '/bin/sh', args: ['-c', 'exit 0'] }
+  const env: Record<string, string> = { TERM: 'xterm-256color' }
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value !== undefined) {
+      env[key] = value
+    }
+  }
+  if (process.platform !== 'win32') {
+    const result = await runNodePtyHealthProbeInIsland(
+      command.file,
+      JSON.stringify(command.args),
+      'xterm-256color',
+      2,
+      1,
+      cwd,
+      JSON.stringify(env),
+      false,
+      timeoutMs
+    )
+    if (result.kind === 'ok') {
+      return
+    }
+    if (result.kind === 'timeout') {
+      throw new PtySpawnHealthTimeoutError(timeoutMs)
+    }
+    if (result.kind === 'exit') {
+      throw new Error(`PTY spawn health check exited with code ${result.exitCode}`)
+    }
+    throw formatPtySpawnError(new Error(result.message), command.file, cwd)
+  }
+
   let proc: pty.IPty
   try {
-    const env: Record<string, string> = { TERM: 'xterm-256color' }
-    for (const [key, value] of Object.entries(process.env)) {
-      if (value !== undefined) {
-        env[key] = value
-      }
-    }
-    const nodePty = await loadNodePty()
+    const nodePty = await import('node-pty')
     // Probe the bundled ConPTY used for terminal spawns, falling back as they do (#47506).
     proc = spawnWithSystemConptyFallback(
       (useConptyDll) =>
@@ -199,7 +222,7 @@ export async function runPtySpawnHealthProbe(
           rows: 1,
           cwd,
           env,
-          ...(process.platform === 'win32' ? { useConptyDll } : {})
+          useConptyDll
         }),
       command.file
     )

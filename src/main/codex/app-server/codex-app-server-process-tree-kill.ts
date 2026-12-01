@@ -1,4 +1,6 @@
 import { spawnProcess } from '@orca/process-host'
+// scriptc: keep island exports in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../../shared/scriptc/scriptc-dynamic-value'
 import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
 import type { ChildProcess } from 'node:child_process'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
@@ -13,7 +15,7 @@ export type CodexAppServerSpawn = (
 ) => ChildProcess
 
 export const spawnCodexAppServerProcess: CodexAppServerSpawn = (program, args, options) =>
-  spawnProcess({ program, args, ...options } as ProcessSpec)
+  scriptcDynamicValue(spawnProcess)({ program, args, ...options } as ProcessSpec)
 
 export function killCodexAppServerProcessTree(
   child: Pick<ChildProcess, 'pid' | 'kill' | 'exitCode' | 'signalCode'>,

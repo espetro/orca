@@ -93,7 +93,23 @@ export class ManagedRuntimeStartError extends Error {
 
 export const RUNTIME_RELEASE_RECEIPT = '.install-complete.json'
 const RECEIPT_MAX_BYTES = 8 * 1024
-const VERSION_ORDER = new Intl.Collator(undefined, { numeric: true })
+// scriptc: Intl.Collator has no native lowering; compare numeric runs equivalently for release names.
+function compareVersionNames(left: string, right: string): number {
+  const a = left.split(/(\d+)/)
+  const b = right.split(/(\d+)/)
+  for (let index = 0; index < Math.min(a.length, b.length); index += 1) {
+    if (a[index] === b[index]) {
+      continue
+    }
+    const an = /^\d+$/.test(a[index]) ? Number(a[index]) : Number.NaN
+    const bn = /^\d+$/.test(b[index]) ? Number(b[index]) : Number.NaN
+    if (!Number.isNaN(an) && !Number.isNaN(bn)) {
+      return an - bn
+    }
+    return a[index] < b[index] ? -1 : 1
+  }
+  return a.length - b.length
+}
 
 const runtimeReleaseReceiptSchema = lazyZodSchema(() =>
   z.object({
@@ -141,7 +157,7 @@ export function resolveInstalledRuntimeRelease(
   const pinned = releases.find(
     (release) => release.name === pin?.version && release.releaseId === runtimeReleaseId(pin)
   )
-  const chosen = pinned ?? releases.sort((a, b) => VERSION_ORDER.compare(b.name, a.name))[0]
+  const chosen = pinned ?? releases.sort((a, b) => compareVersionNames(b.name, a.name))[0]
   return {
     release: chosen
       ? { folder: join(root, chosen.name), version: chosen.name, current: chosen === pinned }

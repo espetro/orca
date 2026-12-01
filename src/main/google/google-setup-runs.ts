@@ -80,7 +80,9 @@ export class GoogleSetupRuns {
     if (!(botId in runs)) {
       return
     }
-    const { [botId]: _gone, ...rest } = runs
+    // scriptc: copy-then-delete keeps the emitted object rest away from a nullable inference.
+    const rest = { ...runs }
+    delete rest[botId]
     mkdirSync(dirname(this.path()), { recursive: true })
     writeFileAtomically(this.path(), `${JSON.stringify({ runs: rest })}\n`)
     this.runs = rest

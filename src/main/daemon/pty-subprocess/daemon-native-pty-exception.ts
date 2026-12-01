@@ -20,11 +20,13 @@ export function uncaughtExceptionLogDetails(error: unknown): Record<string, unkn
   if (!(error instanceof Error)) {
     return { message: String(error) }
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: optional system-error properties are only read after the Error instance check above.
+  const systemError = error as Error & { code?: unknown; syscall?: unknown }
   return {
     name: error.name,
     message: error.message,
-    code: 'code' in error ? error.code : undefined,
-    syscall: 'syscall' in error ? error.syscall : undefined,
+    code: systemError.code,
+    syscall: systemError.syscall,
     stack: error.stack
   }
 }

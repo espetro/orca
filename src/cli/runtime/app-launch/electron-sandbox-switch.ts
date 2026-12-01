@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { runProcessSync } from '@orca/process-host'
+// scriptc: keep island exports in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../../shared/scriptc/scriptc-dynamic-value'
 import { ELECTRON_NO_SANDBOX_REQUEST_ENV } from '../../../shared/app-lifecycle/launch/electron-no-sandbox-request'
 
 const USER_NAMESPACE_PROBE_TIMEOUT_MS = 2_000
@@ -22,7 +24,7 @@ function shouldDisableExtractedAppImageSandbox(executable: string): boolean {
   }
   try {
     return (
-      runProcessSync({
+      scriptcDynamicValue(runProcessSync)({
         program: 'unshare',
         args: ['-Ur', 'true'],
         stdio: 'ignore',

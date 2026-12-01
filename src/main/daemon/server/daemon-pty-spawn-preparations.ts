@@ -1,4 +1,5 @@
 import { TerminalAttachCanceledError } from '../protocol/daemon-errors'
+import { unrefTimer } from '../../../shared/timers/unref-timer'
 
 export type PendingPtySpawnPreparation = {
   canceled: boolean
@@ -45,7 +46,7 @@ export class DaemonPtySpawnPreparations {
         () => this.cancelPreparation(preparation),
         Math.min(Number(cancelAfterMs), 300_000)
       )
-      preparation.cancelTimer.unref()
+      unrefTimer(preparation.cancelTimer)
     }
     const pendingForSession = this.pending.get(sessionId) ?? new Set()
     pendingForSession.add(preparation)

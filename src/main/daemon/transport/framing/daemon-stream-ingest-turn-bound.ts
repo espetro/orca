@@ -71,7 +71,7 @@ export function attachTurnBoundedSocketReader(
     detach: () => {
       detached = true
       drainWaiters = []
-      socket.off('data', onData)
+      socket.removeListener('data', onData)
     },
     drainBuffered: (done) => {
       if (detached || socket.destroyed || socket.readableLength === 0) {

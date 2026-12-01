@@ -111,9 +111,13 @@ export function parseArgs(
   }
 
   const declared = specForPathPrefix(specs, commandPath)?.repeatableFlags
-  const repeatable = declared
-    ? new Set([...REPEATABLE_STRING_FLAGS, ...declared])
-    : REPEATABLE_STRING_FLAGS
+  // scriptc: copy then add; spreading differently inferred Set instantiations does not compile.
+  const repeatable = new Set(REPEATABLE_STRING_FLAGS)
+  if (declared) {
+    for (const flag of declared) {
+      repeatable.add(flag)
+    }
+  }
   const flags = new Map<string, string | boolean>()
   for (const [name, value] of flagEntries) {
     if (typeof value === 'string') {

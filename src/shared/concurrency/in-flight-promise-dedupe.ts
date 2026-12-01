@@ -13,7 +13,7 @@ function boundInFlightKey(key: string): string {
 export class InFlightPromiseDedupe<T> {
   private readonly entries = new Map<
     string,
-    { promise: Promise<T>; timeout: ReturnType<typeof setTimeout> | null }
+    { promise: Promise<T>; ownership: object; timeout: ReturnType<typeof setTimeout> | null }
   >()
   private readonly maxEntries: number
 
@@ -38,11 +38,13 @@ export class InFlightPromiseDedupe<T> {
     }
 
     // Coalesce only until settlement; subsequent reads must observe fresh Git state.
+    // scriptc: compare an ownership token rather than closing over the promise binding mid-initialization.
+    const ownership = {}
     const promise = Promise.resolve()
       .then(load)
       .finally(() => {
         const entry = this.entries.get(retainedKey)
-        if (entry?.promise === promise) {
+        if (entry?.ownership === ownership) {
           if (entry.timeout) {
             clearTimeout(entry.timeout)
           }
@@ -51,11 +53,12 @@ export class InFlightPromiseDedupe<T> {
       })
     const entry = {
       promise,
+      ownership,
       // Expire hung entries alongside renderer timeouts so retries can start fresh Git work.
       timeout:
         this.maxInFlightMs > 0
           ? setTimeout(() => {
-              if (this.entries.get(retainedKey)?.promise === promise) {
+              if (this.entries.get(retainedKey)?.ownership === ownership) {
                 this.entries.delete(retainedKey)
               }
             }, this.maxInFlightMs)

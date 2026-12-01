@@ -111,13 +111,28 @@ export function spawnDaemonChildProcess(
     stdio: ['ignore', 'ignore', 'pipe', 'ipc']
   }
   const unwrapped = !useDurableScope && !appImage && !extractedGeneration
+  const nodeRuntimeExecPath = process.env.ORCA_NODE_RUNTIME
+  // scriptc: an executable daemon entry runs directly; a JavaScript entry still needs Node fork semantics.
+  const executableDaemonEntry = !forkEntryPath.endsWith('.js')
   if (unwrapped && !fdClosingExec) {
+    if (executableDaemonEntry) {
+      return spawnProcess({
+        ...childOptions,
+        // scriptc: direct executables use artifact readiness; an inherited IPC fd falsely selects fork readiness.
+        stdio: ['ignore', 'ignore', 'pipe'],
+        program: forkEntryPath,
+        args: scriptArgs,
+        env: daemonEnv
+      })
+    }
     return forkProcess({
       ...childOptions,
       modulePath: forkEntryPath,
       args: scriptArgs,
-      // Keep the byte-identical Orca.exe outside the updater's kill zone.
-      ...(relocatedExecPath ? { execPath: relocatedExecPath } : {}),
+      // scriptc: embedded Node cannot fork itself; use the explicit runtime while preserving relocated Electron launches.
+      ...((relocatedExecPath ?? nodeRuntimeExecPath)
+        ? { execPath: relocatedExecPath ?? nodeRuntimeExecPath }
+        : {}),
       execArgv: [...process.execArgv, ...DAEMON_V8_FLAGS],
       env: daemonEnv
     })
@@ -134,15 +149,19 @@ export function spawnDaemonChildProcess(
     : appImage
       ? buildAppImageDaemonCommand(appImage, [...scriptArgs, ...scopeArgs], daemonEnv)
       : {
-          command: relocatedExecPath ?? process.execPath,
-          args: [
-            // The fork this replaces passed main's execArgv.
-            ...(unwrapped ? process.execArgv : []),
-            ...DAEMON_V8_FLAGS,
-            forkEntryPath,
-            ...scriptArgs,
-            ...scopeArgs
-          ],
+          command:
+            relocatedExecPath ??
+            (executableDaemonEntry ? forkEntryPath : (nodeRuntimeExecPath ?? process.execPath)),
+          args: executableDaemonEntry
+            ? [...scriptArgs, ...scopeArgs]
+            : [
+                // The fork this replaces passed main's execArgv.
+                ...(unwrapped ? process.execArgv : []),
+                ...DAEMON_V8_FLAGS,
+                forkEntryPath,
+                ...scriptArgs,
+                ...scopeArgs
+              ],
           env: daemonEnv
         }
   const scoped = useDurableScope

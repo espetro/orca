@@ -48,7 +48,11 @@ type WindowsProcessTreeModule = Partial<WindowsJobObjectApi> & {
   getAllProcesses: (callback: (processes: NativeProcessSnapshot) => void, flags?: number) => void
 }
 
-const requireFromMain = createRequire(__filename)
+const requireFromMain = createRequire(
+  typeof module !== 'undefined' && typeof module.filename === 'string'
+    ? module.filename
+    : `${process.cwd()}/create-require.cjs`
+)
 
 /** `resolve` is optional so a test can inject a bare function for the require alone. */
 type NativeRequire = ((specifier: string) => unknown) & {

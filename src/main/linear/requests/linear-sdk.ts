@@ -11,7 +11,11 @@ export type LinearSdkModule = {
 }
 
 // Lazy synchronous loading keeps SDK parsing off startup; a separate module lets tests mock createRequire access.
-const requireFromMain = createRequire(__filename)
+const requireFromMain = createRequire(
+  typeof module !== 'undefined' && typeof module.filename === 'string'
+    ? module.filename
+    : `${process.cwd()}/create-require.cjs`
+)
 let cached: LinearSdkModule | null = null
 
 export function loadLinearSdk(): LinearSdkModule {

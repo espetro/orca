@@ -50,7 +50,11 @@ export type LibprocAddon = {
   readProcessPath?: (pid: number) => Promise<string | null>
 }
 
-const requireFromHere = createRequire(__filename)
+const requireFromHere = createRequire(
+  typeof module !== 'undefined' && typeof module.filename === 'string'
+    ? module.filename
+    : `${process.cwd()}/create-require.cjs`
+)
 let cachedAddon: LibprocAddon | null | undefined
 
 function hasAsyncPathReads(addon: LibprocAddon): boolean {

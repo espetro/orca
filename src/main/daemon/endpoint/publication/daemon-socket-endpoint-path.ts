@@ -1,6 +1,7 @@
 /** Relocate overlong Unix socket paths; token, PID record and history stay under userData (#17840). */
 import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync } from 'node:fs'
+import { lstat } from 'node:fs/promises'
 import { posix } from 'node:path'
 import { unixSocketPathFits } from '../../../../shared/network/unix-socket-path-limit'
 import { errnoCodeOrUnknown } from '../../../../shared/errors/errno-code'
@@ -40,7 +41,8 @@ export function ensureOwnedPrivateDir(dir: string, uid: number): void {
     }
   }
   const entry = lstatSync(dir)
-  if (!entry.isDirectory() || entry.uid !== uid || (entry.mode & 0o077) !== 0) {
+  // scriptc: Stats.isDirectory is not lowered; these are the same file-type bits Node tests.
+  if ((entry.mode & 0o170000) !== 0o040000 || entry.uid !== uid || (entry.mode & 0o077) !== 0) {
     throw new Error(`${dir} is not a private directory owned by this user`)
   }
 }
@@ -64,5 +66,31 @@ export function daemonSocketDirIsTrusted(socketPath: string): boolean {
     return true
   } catch {
     return false
+  }
+}
+
+/** Read-only trust probe for sweeps; a missing relocated dir has no sockets to inspect. */
+export async function existingDaemonSocketDirIsTrusted(
+  socketPath: string,
+  uid: number | undefined = process.getuid?.()
+): Promise<boolean> {
+  if (uid === undefined || !socketPath.startsWith(`${SHORT_DAEMON_SOCKET_DIR_PREFIX}${uid}/`)) {
+    return true
+  }
+  const runtimeDir = posix.dirname(socketPath)
+  try {
+    await assertOwnedPrivateDirEntry(posix.dirname(runtimeDir), uid)
+    await assertOwnedPrivateDirEntry(runtimeDir, uid)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function assertOwnedPrivateDirEntry(dir: string, uid: number): Promise<void> {
+  const entry = await lstat(dir)
+  // scriptc: Stats.isDirectory is not lowered; these are the same file-type bits Node tests.
+  if ((entry.mode & 0o170000) !== 0o040000 || entry.uid !== uid || (entry.mode & 0o077) !== 0) {
+    throw new Error(`${dir} is not a private directory owned by this user`)
   }
 }

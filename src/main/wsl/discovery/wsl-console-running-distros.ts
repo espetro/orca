@@ -5,7 +5,11 @@ import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
 import { stripAnsiEscapeSequences } from '../../../shared/terminal/protocol/escape/ansi-escape-sequences'
 import { resolveWslInteropSpawnCwd } from '../execution/wsl-interop-spawn-directory'
 
-const requireFromMain = createRequire(__filename)
+const requireFromMain = createRequire(
+  typeof module !== 'undefined' && typeof module.filename === 'string'
+    ? module.filename
+    : `${process.cwd()}/create-require.cjs`
+)
 const MAX_OUTPUT_CHARS = 64 * 1024
 // ConPTY may place rows by cursor moves rather than line feeds.
 // oxlint-disable-next-line no-control-regex -- matches the ESC that introduces a cursor move.

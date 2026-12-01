@@ -175,9 +175,10 @@ export function writeFileDurableSync(
   try {
     const call = enterSyncCall('fsync', finalPath)
     try {
-      writeFileSync(tmpPath, payload, mode === undefined ? undefined : { mode })
-      const fd = openSync(tmpPath, 'r+')
+      // scriptc: options objects are not lowered; opening with a numeric mode preserves creation permissions.
+      const fd = openSync(tmpPath, 'w', mode)
       try {
+        writeFileSync(fd, payload)
         fsyncSync(fd)
       } finally {
         closeSync(fd)

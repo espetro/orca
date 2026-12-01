@@ -23,14 +23,22 @@ const TRUNCATED_LARGE_ITEMS = 10_000
 const KIND_MAX_LENGTH = 64
 
 /** Built-in accessors: a payload's own `size` or `byteLength` getter could change what is sent. */
-const MAP_SIZE = Object.getOwnPropertyDescriptor(Map.prototype, 'size')?.get
-const SET_SIZE = Object.getOwnPropertyDescriptor(Set.prototype, 'size')?.get
-const ARRAY_BUFFER_BYTES = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'byteLength')?.get
-const TYPED_ARRAY_BYTES = Object.getOwnPropertyDescriptor(
-  Object.getPrototypeOf(Uint8Array.prototype),
+const MAP_SIZE = Reflect.getOwnPropertyDescriptor(Map.prototype, 'size')?.get
+const SET_SIZE = Reflect.getOwnPropertyDescriptor(Set.prototype, 'size')?.get
+const ARRAY_BUFFER_BYTES = Reflect.getOwnPropertyDescriptor(
+  ArrayBuffer.prototype,
   'byteLength'
 )?.get
-const DATA_VIEW_BYTES = Object.getOwnPropertyDescriptor(DataView.prototype, 'byteLength')?.get
+const DATA_VIEW_BYTES = Reflect.getOwnPropertyDescriptor(DataView.prototype, 'byteLength')?.get
+
+// scriptc: keep the shared TypedArray prototype lookup inside the island call; module initialization otherwise crosses it eagerly.
+function typedArrayByteLength(value: ArrayBufferView): number {
+  const byteLength = Reflect.getOwnPropertyDescriptor(
+    Object.getPrototypeOf(Uint8Array.prototype),
+    'byteLength'
+  )?.get
+  return Number(byteLength?.call(value) ?? 0)
+}
 const mapEntries = Map.prototype.entries
 const setValues = Set.prototype.values
 
@@ -81,7 +89,8 @@ export function describeWorkerMessage(message: unknown): WorkerMessageShape {
     }
     if (ArrayBuffer.isView(value)) {
       bytes += Number(
-        (value instanceof DataView ? DATA_VIEW_BYTES : TYPED_ARRAY_BYTES)?.call(value) ?? 0
+        (value instanceof DataView ? DATA_VIEW_BYTES?.call(value) : typedArrayByteLength(value)) ??
+          0
       )
       continue
     }
@@ -109,7 +118,7 @@ export function describeWorkerMessage(message: unknown): WorkerMessageShape {
       // By index: for...in would list every index first. Own data only: an accessor could
       // change or fail the message being sent.
       for (let index = 0; index < Math.min(value.length, NODE_BUDGET); index += 1) {
-        const element = Object.getOwnPropertyDescriptor(value, index)
+        const element = Reflect.getOwnPropertyDescriptor(value, index)
         if (element && 'value' in element && !push(element.value, level + 1)) {
           break
         }
@@ -122,7 +131,7 @@ export function describeWorkerMessage(message: unknown): WorkerMessageShape {
       truncated ||= keys.length > NODE_BUDGET
     }
     for (const key of keys) {
-      const property = Object.getOwnPropertyDescriptor(value, key)
+      const property = Reflect.getOwnPropertyDescriptor(value, key)
       if (property && 'value' in property) {
         bytes += key.length
         if (!push(property.value, level + 1)) {
@@ -150,7 +159,7 @@ function messageKind(message: unknown): string {
     return typeof message
   }
   for (const field of ['type', 'kind', 'command', 'op']) {
-    const value = Object.getOwnPropertyDescriptor(message, field)?.value
+    const value = Reflect.getOwnPropertyDescriptor(message, field)?.value
     if (typeof value === 'string') {
       return value.slice(0, KIND_MAX_LENGTH)
     }

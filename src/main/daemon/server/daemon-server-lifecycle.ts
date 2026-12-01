@@ -2,6 +2,7 @@ import { createServer, type Server, type Socket } from 'node:net'
 import type { DaemonEndpointLifecycle } from '../endpoint/publication/daemon-endpoint-lifecycle'
 import type { DaemonFileLog } from '../observability/daemon-file-log'
 import { CLEAN_DISCONNECT_PROTOCOL_VERSION } from '../protocol/daemon-protocol-version'
+import { unrefTimer } from '../../../shared/timers/unref-timer'
 
 type PendingShutdownReply = { start: () => void }
 
@@ -264,13 +265,13 @@ export class DaemonServerLifecycle {
       }
       started = true
       clearTimeout(timer)
-      socket.off('close', start)
-      socket.off('error', start)
+      // scriptc: close/error use once, so there is nothing to remove; removal is not lowered.
       this.pendingShutdownReplies.delete(key)
       this.shutdownPromise ??= finish()
     }
     timer = setTimeout(start, DaemonServerLifecycle.SHUTDOWN_REPLY_FLUSH_TIMEOUT_MS)
-    timer.unref()
+    // scriptc: native timer handles do not expose unref; the shared guard preserves Node behavior.
+    unrefTimer(timer)
     socket.once('close', start)
     socket.once('error', start)
     this.pendingShutdownReplies.set(key, { start })

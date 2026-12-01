@@ -1,0 +1,10 @@
+{
+  "extends": "../../config/tsconfig.cli.json",
+  "compilerOptions": {
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "outDir": "../../out-esm",
+    "noCheck": true,
+    "rootDir": "../.."
+  }
+}

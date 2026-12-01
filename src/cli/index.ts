@@ -287,7 +287,8 @@ async function runAgentTeamsTmuxShim(argv: string[]): Promise<void> {
   }
 }
 
-if (require.main === module) {
+// scriptc: ESM emission has no require/module pair; the guard is false there rather than a startup ReferenceError.
+if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.main === module) {
   void main(process.argv.slice(2), resolveInvocationCwd(), (commandPath) => {
     // Serve supervises a local host; claude-teams supervises its agent child and stays on the worker default.
     if (commandPath[0] !== 'serve') {

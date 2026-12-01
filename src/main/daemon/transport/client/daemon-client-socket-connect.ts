@@ -62,8 +62,8 @@ export function watchControlSocketBootstrap(
       })
     },
     stop: () => {
-      socket.off('error', failure.reject)
-      socket.off('close', onClose)
+      socket.removeListener('error', failure.reject)
+      socket.removeListener('close', onClose)
     }
   }
 }
@@ -82,10 +82,10 @@ export function armDaemonSocketCloseHandlers(
   streamSocket.on('close', handleClose)
   streamSocket.on('error', handleClose)
   return () => {
-    controlSocket.off('close', handleControlClose)
-    controlSocket.off('error', handleControlClose)
-    streamSocket.off('close', handleClose)
-    streamSocket.off('error', handleClose)
+    controlSocket.removeListener('close', handleControlClose)
+    controlSocket.removeListener('error', handleControlClose)
+    streamSocket.removeListener('close', handleClose)
+    streamSocket.removeListener('error', handleClose)
   }
 }
 

@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { unrefTimer } from '../../../../shared/timers/unref-timer'
 import { TERMINAL_HISTORY_CHECKPOINT_MAX_BYTES } from '../storage/terminal-history-file-limits'
 import { TERMINAL_HISTORY_SEED_CHUNK_CODE_UNITS } from './terminal-history-seed-chunks'
 import type { TerminalHistorySeedTransferManifest } from './terminal-history-seed-transfer-protocol'
@@ -34,7 +35,7 @@ export class TerminalHistorySeedTransferRegistry {
     }
     const transferId = randomUUID()
     const timer = setTimeout(() => this.delete(transferId), this.transferTtlMs)
-    timer.unref()
+    unrefTimer(timer)
     this.transfers.set(transferId, {
       ownerId,
       manifest: { ...manifest },
@@ -149,7 +150,7 @@ export class TerminalHistorySeedTransferRegistry {
   private refreshExpiry(transferId: string, transfer: Transfer): void {
     clearTimeout(transfer.timer)
     transfer.timer = setTimeout(() => this.delete(transferId), this.transferTtlMs)
-    transfer.timer.unref()
+    unrefTimer(transfer.timer)
   }
 
   private delete(transferId: string): void {

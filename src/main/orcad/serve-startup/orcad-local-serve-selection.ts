@@ -141,7 +141,12 @@ async function placeSlotRuntime(
 ): Promise<void> {
   const destination = join(
     slotDir,
-    ...orcadNodeRuntimeRelativePath(target, NODE_RUNTIME_ASSETS[target].executableSha256)
+    ...orcadNodeRuntimeRelativePath(
+      target,
+      bundledNodeRuntime?.target === target
+        ? bundledNodeRuntime.runtimeSha256
+        : NODE_RUNTIME_ASSETS[target].executableSha256
+    )
   )
   if (existsSync(destination)) {
     return

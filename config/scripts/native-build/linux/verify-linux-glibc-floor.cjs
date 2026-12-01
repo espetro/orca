@@ -166,8 +166,16 @@ function readElfMachine(filePath) {
 }
 
 // Arch tokens that appear in vendored per-architecture package/directory names.
-const ARCH_TOKEN_PATTERN = /(?:^|[^a-z0-9])(arm64|aarch64|x64|x86_64)(?:[^a-z0-9]|$)/i
-const ARCH_BY_TOKEN = Object.freeze({ arm64: 'arm64', aarch64: 'arm64', x64: 'x64', x86_64: 'x64' })
+const ARCH_TOKEN_PATTERN = /(?:^|[^a-z0-9])(arm64|aarch64|x86_64|x64|ia32|x86|arm)(?:[^a-z0-9]|$)/i
+const ARCH_BY_TOKEN = Object.freeze({
+  arm64: 'arm64',
+  aarch64: 'arm64',
+  x64: 'x64',
+  x86_64: 'x64',
+  ia32: 'ia32',
+  x86: 'ia32',
+  arm: 'arm'
+})
 
 // Judge multi-arch vendored binaries by declared path architecture; valid arm64 watcher may intentionally ship inside x64 slice.
 function declaredArchFromPath(filePath) {
@@ -350,8 +358,12 @@ function readImportedSymbols(filePath, objdumpPath) {
 
 // Gate all native binaries under root with selected/default desktop floor; missing objdump on Linux must throw rather than silently skip.
 function verifyLinuxGlibcFloor(rootDir, options = {}) {
-  const binaries = collectNativeBinaries(rootDir)
   const targetArch = options.targetArch
+  const binaries = collectNativeBinaries(rootDir).filter((filePath) => {
+    const declared = declaredArchFromPath(relative(rootDir, filePath))
+    // Per-architecture payloads for another slice are inert here and must not fail this slice's ABI floor.
+    return declared === null || declared === targetArch
+  })
   const glibcFloor = options.glibcFloor ?? DESKTOP_GLIBC_FLOOR
   if (binaries.length === 0) {
     console.log(`[verify-linux-glibc-floor] OK — no bundled native binaries under ${rootDir}`)

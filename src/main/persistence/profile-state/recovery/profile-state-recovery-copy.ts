@@ -9,6 +9,8 @@ import {
 } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { runProcessSync } from '@orca/process-host'
+// scriptc: keep island exports in the dynamic tier through the emitted-JavaScript boundary.
+import { scriptcDynamicValue } from '../../../../shared/scriptc/scriptc-dynamic-value'
 
 // Avoid process startup for small copies.
 const MINIMUM_CLONE_BYTES = 8 * 1024 * 1024
@@ -55,7 +57,7 @@ export function copyProfileStateRecoveryFiles(files: readonly RecoveryCopy[]): v
   let cloned = false
   try {
     // Node's clone flag is unsupported on Darwin; cp -c falls back to ordinary copying.
-    const result = runProcessSync({
+    const result = scriptcDynamicValue(runProcessSync)({
       program: '/bin/cp',
       args: [
         '-c',

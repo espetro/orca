@@ -1,7 +1,8 @@
-import { readdirSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { readdir, rm, stat } from 'node:fs/promises'
+import { basename, join } from 'node:path'
 import type { RuntimeTransportMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import {
+  existingDaemonSocketDirIsTrusted,
   resolveDaemonUnixSocketPath,
   shortDaemonSocketDir
 } from '../../../daemon/endpoint/publication/daemon-socket-endpoint-path'
@@ -19,10 +20,33 @@ export function runtimeSocketDirs(
     : [userDataPath, shortDaemonSocketDir(userDataPath, uid)]
 }
 
-export function sweepOrphanedRuntimeSockets(socketDir: string, ownPid: number): void {
+/** Sweep orphaned sockets only in this userData dir or trusted relocated dirs. */
+export async function sweepTrustedRuntimeSocketDirs(
+  userDataPath: string,
+  endpoint: string,
+  ownPid: number
+): Promise<void> {
+  for (const dir of runtimeSocketDirs(userDataPath)) {
+    if (
+      dir === userDataPath ||
+      ((await stat(dir).then(
+        () => true,
+        () => false
+      )) &&
+        (await existingDaemonSocketDirIsTrusted(join(dir, basename(endpoint)))))
+    ) {
+      await sweepOrphanedRuntimeSockets(dir, ownPid)
+    }
+  }
+}
+
+export async function sweepOrphanedRuntimeSockets(
+  socketDir: string,
+  ownPid: number
+): Promise<void> {
   let entries: string[]
   try {
-    entries = readdirSync(socketDir)
+    entries = await readdir(socketDir)
   } catch {
     // First launch may have no userData to sweep.
     return
@@ -46,7 +70,7 @@ export function sweepOrphanedRuntimeSockets(socketDir: string, ownPid: number): 
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ESRCH') {
         try {
-          rmSync(join(socketDir, entry), { force: true })
+          await rm(join(socketDir, entry), { force: true })
         } catch {
           // Sweep best-effort; later startup or reboot handles unlink failures.
         }

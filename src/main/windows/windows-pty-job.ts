@@ -4,7 +4,11 @@ import { recordSelfInitiatedTreeKill } from '../crash-reporting/process-exits/se
 
 /** Kernel job handles own ConPTY descendants across PID reuse/reparenting (#9045/#10475/#10087). Per-PTY jobs make explicit teardown exact without kill-on-close, preserving background children on clean shell exit. */
 
-const requireFromMain = createRequire(__filename)
+const requireFromMain = createRequire(
+  typeof module !== 'undefined' && typeof module.filename === 'string'
+    ? module.filename
+    : `${process.cwd()}/create-require.cjs`
+)
 
 type ConptyNative = {
   terminateJob: (id: number, shellPid: number) => boolean

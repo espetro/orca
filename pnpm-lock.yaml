@@ -205,6 +205,7 @@ patchedDependencies:
   ssh2@1.17.0: def1408158978a9387f38303972030c1962519b7ce563dbf4ca376deb3a308bf
   vitest@5.1.0: 957d1d635d13350266bce54094e8197e86da1931a62d0caf7d5339c72040d9d9
   ws@8.22.0: 9393e04dd9a90b01eb7aa35fcd5b1431b5038ce999fbbd82651136193ba51f14
+  zod@4.6.7: d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e
 
 importers:
 
@@ -212,7 +213,7 @@ importers:
     dependencies:
       '@anthropic-ai/claude-agent-sdk':
         specifier: 0.3.330
-        version: 0.3.330(@anthropic-ai/sdk@0.122.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@7.2.0)(zod@4.6.7))(zod@4.6.7)
+        version: 0.3.330(@anthropic-ai/sdk@0.122.0(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)))(@modelcontextprotocol/sdk@1.32.1(supports-color@7.2.0)(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)))(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))
       '@linear/sdk':
         specifier: ^97.0.0
         version: 97.0.0(graphql@16.14.2)
@@ -260,7 +261,7 @@ importers:
         version: 2.9.1
       zod:
         specifier: ~4.6.7
-        version: 4.6.7
+        version: 4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)
     devDependencies:
       '@actions/expressions':
         specifier: 0.3.61
@@ -288,7 +289,7 @@ importers:
         version: 1.8.0
       '@modelcontextprotocol/sdk':
         specifier: 1.32.1
-        version: 1.32.1(supports-color@7.2.0)(zod@4.6.7)
+        version: 1.32.1(supports-color@7.2.0)(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))
       '@monaco-editor/react':
         specifier: ^4.7.0
         version: 4.7.0(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(monaco-editor@0.55.1(patch_hash=53b71f7d8a7c00b76ffdb73ce83d18e31692f193f5fafa6a390e48f5b3fdd636))(react-dom@19.2.9(@types/react@19.2.18)(react@19.2.9))(react@19.2.9)
@@ -309,7 +310,7 @@ importers:
         version: 0.2.5(eslint@10.10.0(@types/keyv@3.1.4)(jiti@2.7.0)(supports-color@7.2.0))
       '@stablyai/playwright-test':
         specifier: ^2.1.16
-        version: 2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7)
+        version: 2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.3.6(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -8348,18 +8349,18 @@ snapshots:
       package-manager-detector: 1.6.0
       tinyexec: 1.1.2
 
-  '@anthropic-ai/claude-agent-sdk@0.3.330(@anthropic-ai/sdk@0.122.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@7.2.0)(zod@4.6.7))(zod@4.6.7)':
+  '@anthropic-ai/claude-agent-sdk@0.3.330(@anthropic-ai/sdk@0.122.0(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)))(@modelcontextprotocol/sdk@1.32.1(supports-color@7.2.0)(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)))(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))':
     dependencies:
-      '@anthropic-ai/sdk': 0.122.0(zod@4.6.7)
-      '@modelcontextprotocol/sdk': 1.32.1(supports-color@7.2.0)(zod@4.6.7)
-      zod: 4.6.7
+      '@anthropic-ai/sdk': 0.122.0(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))
+      '@modelcontextprotocol/sdk': 1.32.1(supports-color@7.2.0)(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))
+      zod: 4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)
 
-  '@anthropic-ai/sdk@0.122.0(zod@4.6.7)':
+  '@anthropic-ai/sdk@0.122.0(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))':
     dependencies:
       json-schema-to-ts: 3.1.1
       standardwebhooks: 1.1.1
     optionalDependencies:
-      zod: 4.6.7
+      zod: 4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)
 
   '@ast-grep/cli-darwin-arm64@0.51.1':
     optional: true
@@ -9115,7 +9116,7 @@ snapshots:
     dependencies:
       '@chevrotain/types': 11.1.2
 
-  '@modelcontextprotocol/sdk@1.32.1(supports-color@7.2.0)(zod@4.6.7)':
+  '@modelcontextprotocol/sdk@1.32.1(supports-color@7.2.0)(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))':
     dependencies:
       '@hono/node-server': 2.1.8(hono@4.13.18)
       ajv: 8.20.0
@@ -9132,8 +9133,8 @@ snapshots:
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
       raw-body: 3.0.2
-      zod: 4.6.7
-      zod-to-json-schema: 3.25.2(zod@4.6.7)
+      zod: 4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)
+      zod-to-json-schema: 3.25.2(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))
     transitivePeerDependencies:
       - '@types/ajv'
       - '@types/express'
@@ -10522,28 +10523,28 @@ snapshots:
 
   '@stablelib/base64@1.0.1': {}
 
-  '@stablyai/playwright-base@2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7)':
+  '@stablyai/playwright-base@2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))':
     dependencies:
       '@playwright/test': 1.64.1(electron@45.4.1(supports-color@7.2.0))
       jpeg-js: 0.4.4
       p-retry: 4.6.2
       pngjs: 7.0.0
     optionalDependencies:
-      zod: 4.6.7
+      zod: 4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)
 
-  '@stablyai/playwright-test@2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7)':
+  '@stablyai/playwright-test@2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))':
     dependencies:
       '@playwright/test': 1.64.1(electron@45.4.1(supports-color@7.2.0))
-      '@stablyai/playwright': 2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7)
-      '@stablyai/playwright-base': 2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7)
+      '@stablyai/playwright': 2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))
+      '@stablyai/playwright-base': 2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))
     transitivePeerDependencies:
       - '@types/zod'
       - zod
 
-  '@stablyai/playwright@2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7)':
+  '@stablyai/playwright@2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))':
     dependencies:
       '@playwright/test': 1.64.1(electron@45.4.1(supports-color@7.2.0))
-      '@stablyai/playwright-base': 2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7)
+      '@stablyai/playwright-base': 2.1.16(@playwright/test@1.64.1(electron@45.4.1(supports-color@7.2.0)))(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e))
     transitivePeerDependencies:
       - '@types/zod'
       - zod
@@ -15660,11 +15661,11 @@ snapshots:
 
   yoctocolors@2.1.2: {}
 
-  zod-to-json-schema@3.25.2(zod@4.6.7):
+  zod-to-json-schema@3.25.2(zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)):
     dependencies:
-      zod: 4.6.7
+      zod: 4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e)
 
-  zod@4.6.7: {}
+  zod@4.6.7(patch_hash=d2df7d03ef7cc37cf78656cd60f9e2b6134a66c1118ce76db294198a9949466e): {}
 
   zustand@5.1.0(@types/react@19.2.18)(@types/use-sync-external-store@0.0.6)(react@19.2.9)(use-sync-external-store@1.6.0(@types/react@19.2.18)(react@19.2.9)):
     optionalDependencies:

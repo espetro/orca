@@ -39,6 +39,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install-node-dependencies
+        with:
+          # PTY-backed contracts need the same native Node runtime as the unit suite.
+          native-runtime: node
       - name: Run operation-count and retention contracts
         run: pnpm test:perf:contracts --reporter=default --reporter=json --outputFile=performance-contracts.json
       # Source-only scan: identical on every OS, so run it once.

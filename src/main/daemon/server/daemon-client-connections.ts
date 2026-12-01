@@ -84,11 +84,21 @@ export class DaemonClientConnections {
       return
     }
     const decoder = new StringDecoder('utf8')
+    let helloComplete = false
+    const firstData = (chunk: Buffer): void => {
+      // scriptc: listener removal is not lowered on dynamic sockets; the retired hello parser stays inert.
+      if (!helloComplete) {
+        parser.feed(decoder.write(chunk))
+      }
+    }
     const parser = createNdjsonParser(
-      (message) => this.handleFirstMessage(socket, message),
+      (message) => {
+        helloComplete = true
+        this.handleFirstMessage(socket, message)
+      },
       () => socket.destroy()
     )
-    socket.on('data', (chunk) => parser.feed(decoder.write(chunk)))
+    socket.on('data', firstData)
   }
 
   get(clientId: string): ConnectedDaemonClient | undefined {
@@ -205,7 +215,6 @@ export class DaemonClientConnections {
       // Its own connection, not a client's; nothing past its hello is read before the splice.
       // The front owns it from here, so its close (one per tool call) re-runs no idle check.
       this.transportSockets.delete(socket)
-      socket.removeAllListeners('data')
       socket.pause()
       front.splice(hello.frontConnectionId, socket, hello.clientId)
       return
@@ -256,7 +265,6 @@ export class DaemonClientConnections {
       },
       () => {}
     )
-    socket.removeAllListeners('data')
     socket.on('data', (chunk) => parser.feed(decoder.write(chunk)))
     socket.on('close', () => {
       const client = this.clients.get(clientId)
@@ -288,15 +296,18 @@ export class DaemonClientConnections {
     streamFraming: DaemonStreamFraming
   ): void {
     const previous = client.streamSocket
-    socket.removeAllListeners('data')
     // Probe half-open TCP peers; local pipes and SSH relay stalls still need the producer watchdog.
     socket.setKeepAlive(true, STREAM_SOCKET_KEEPALIVE_DELAY_MS)
     client.streamSocket = socket
     client.streamFraming = streamFraming
     socket.on('drain', () => this.options.streamDataBatcher.flush(client.clientId))
+    let cleaned = false
     const cleanup = (): void => {
-      socket.removeListener('close', cleanup)
-      socket.removeListener('error', cleanup)
+      // scriptc: listener removal is not lowered on dynamic sockets; close/error are terminal here.
+      if (cleaned) {
+        return
+      }
+      cleaned = true
       if (this.clients.get(client.clientId) !== client || client.streamSocket !== socket) {
         return
       }
