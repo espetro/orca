@@ -81,14 +81,18 @@ async function waitForServer(label, baseUrl, server, timeoutMs = 20000) {
 }
 
 async function stopServer(server) {
-  if (!server) return
+  if (!server) {
+    return
+  }
   if (server.child.exitCode === null) {
     const exited = new Promise((resolveExit) => server.child.once('exit', resolveExit))
     server.child.kill('SIGTERM')
     await Promise.race([
       exited,
       new Promise((resolveWait) => setTimeout(resolveWait, 3000)).then(() => {
-        if (server.child.exitCode === null) server.child.kill('SIGKILL')
+        if (server.child.exitCode === null) {
+          server.child.kill('SIGKILL')
+        }
       })
     ])
   }

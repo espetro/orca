@@ -1,6 +1,6 @@
 {
   "extends": "../../../config/tsconfig.cli.json",
-  "include": ["index.mjs"],
+  "include": ["index.mjs", "../../../out-daemon-esm/**/*.js"],
   "exclude": [],
   "compilerOptions": {
     "allowJs": true,
@@ -9,6 +9,7 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noEmit": true,
-    "rootDir": "../../.."
+    "rootDir": "../../..",
+    "strict": true
   }
 }

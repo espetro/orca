@@ -1029,11 +1029,15 @@ export class RelayAssignmentStore {
     try {
       return await placeOnDatabase(true)
     } catch (error) {
-      if (!(error instanceof AssignmentRegionFull)) throw error
+      if (!(error instanceof AssignmentRegionFull)) {
+        throw error
+      }
       isolatedFrom ??= error.isolatedSource
     }
     const reserved = await bookReserve(regionReserve)
-    if (reserved) return reserved
+    if (reserved) {
+      return reserved
+    }
     return await placeOrSpill(true)
   }
 

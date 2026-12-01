@@ -44,7 +44,9 @@ async function runProbes(baseUrl) {
 }
 
 const runs = []
-for (const baseUrl of baseUrls) runs.push(await runProbes(baseUrl))
+for (const baseUrl of baseUrls) {
+  runs.push(await runProbes(baseUrl))
+}
 const expectedStatuses = {
   health: 200,
   ready: 200,

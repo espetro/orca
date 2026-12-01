@@ -6,7 +6,7 @@
     "module": "ES2022",
     "moduleResolution": "Bundler",
     "outDir": "../../out-daemon-esm",
-    "rootDir": "..",
+    "rootDir": "../..",
     "types": ["node"],
     "noCheck": true
   }

@@ -844,7 +844,9 @@ export function createRelayApp(
       const resolvedAssignment = await operations.assignments.resolve(identity)
       compareShadowSeats('resolve', identity, resolvedAssignment)
       let assignment = resolvedAssignment
-      if (!assignment) assignment = await operations.assignments.assign(identity)
+      if (!assignment) {
+        assignment = await operations.assignments.assign(identity)
+      }
       return context.json({
         v: 1,
         cellUrl: assignment.cellUrl,

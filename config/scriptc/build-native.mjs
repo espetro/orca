@@ -20,7 +20,7 @@ const libnode = process.env.SCRIPTC_LIBNODE ?? join(scriptcRepo, 'packages/libno
 const targets = process.argv.slice(2)
 if (targets.length === 0) {
   throw new Error(
-    'usage: node config/scriptc/build-native.mjs <cli|cli-static|daemon|orcad|orcad-thin|all> [more targets]'
+    'usage: node config/scriptc/build-native.mjs <cli|cli-static|daemon|daemon-static|orcad|orcad-thin|all> [more targets]'
   )
 }
 const selected = targets.includes('all') ? ['cli', 'daemon', 'orcad-thin', 'orcad-island'] : targets
@@ -59,7 +59,7 @@ if (selected.some((target) => target !== 'orcad-thin')) {
 if (selected.includes('cli') || selected.includes('cli-static')) {
   run(pnpm, ['exec', 'tsc', '-p', 'config/scriptc/tsconfig.emit-esm.json', '--pretty', 'false'])
 }
-if (selected.includes('daemon')) {
+if (selected.includes('daemon') || selected.includes('daemon-static')) {
   run(pnpm, [
     'exec',
     'tsc',
@@ -103,7 +103,7 @@ const emittedDirs = []
 if (selected.includes('cli') || selected.includes('cli-static')) {
   emittedDirs.push('out-esm')
 }
-if (selected.includes('daemon')) {
+if (selected.includes('daemon') || selected.includes('daemon-static')) {
   emittedDirs.push('out-daemon-esm')
 }
 if (selected.includes('orcad') || selected.includes('orcad-island')) {
@@ -131,6 +131,20 @@ if (selected.includes('cli')) {
   symlinkSync('../../out-esm', link, process.platform === 'win32' ? 'junction' : 'dir')
   writeFileSync(join(cliRoot, 'orca'), '')
   chmodSync(join(cliRoot, 'orca'), 0o755)
+}
+
+if (selected.includes('daemon')) {
+  const daemonRoot = join(root, 'out-daemon-esm')
+  cpSync(join(root, 'config/scriptc/daemon-island-host.mjs'), join(daemonRoot, 'island-host.mjs'))
+  writeFileSync(
+    join(daemonRoot, 'package.json'),
+    `${JSON.stringify({ name: '@orca/daemon-backend', type: 'module' }, null, 2)}\n`
+  )
+  const scopedDir = join(root, 'node_modules/@orca')
+  mkdirSync(scopedDir, { recursive: true })
+  const link = join(scopedDir, 'daemon-backend')
+  rmSync(link, { recursive: true, force: true })
+  symlinkSync('../../out-daemon-esm', link, process.platform === 'win32' ? 'junction' : 'dir')
 }
 
 if (selected.includes('orcad-bundle-island')) {
@@ -196,7 +210,8 @@ if (selected.includes('daemon') || selected.includes('orcad')) {
 const entries = {
   cli: ['config/scriptc/cli-island/index.mjs', '/tmp/orca-cli-native'],
   'cli-static': ['config/scriptc/cli-esm/index.mjs', '/tmp/orca-cli-static-native'],
-  daemon: ['config/scriptc/daemon-esm/index.mjs', '/tmp/orca-daemon-native'],
+  daemon: ['config/scriptc/daemon-island/index.mjs', '/tmp/orca-daemon-native'],
+  'daemon-static': ['config/scriptc/daemon-esm/index.mjs', '/tmp/orca-daemon-static-native'],
   orcad: ['config/scriptc/orcad-esm/index.mjs', '/tmp/orca-orcad-native'],
   'orcad-island': ['config/scriptc/orcad-island/index.mjs', '/tmp/orca-orcad-island-native'],
   'orcad-bundle-island': ['config/scriptc/orcad-island/index.mjs', '/tmp/orca-orcad-bundle-native'],
@@ -229,7 +244,10 @@ for (const target of compileOrder) {
       'release',
       '--strip',
       '--libnode',
-      target === 'orcad-island' || target === 'orcad-bundle-island' || target === 'cli'
+      target === 'orcad-island' ||
+      target === 'orcad-bundle-island' ||
+      target === 'cli' ||
+      target === 'daemon'
         ? 'beside'
         : libnode
     ],

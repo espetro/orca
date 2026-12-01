@@ -100,7 +100,9 @@ export function supportedCellFlags(): Record<string, SupportedCellFlag> {
       inner = unwrapFlagSchema(inner)
     }
     const kind = flagSchemaKind(inner)
-    if (kind === 'boolean') supported[key] = { type: 'boolean' }
+    if (kind === 'boolean') {
+      supported[key] = { type: 'boolean' }
+    }
     else if (kind === 'enum') {
       const unoffered = UNOFFERED_FLAG_VALUES[key] ?? []
       const options = inner.options ?? []

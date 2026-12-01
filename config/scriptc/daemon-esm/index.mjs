@@ -1,1 +1,1 @@
-import '../../out-daemon-esm/src/main/daemon/daemon-entry.js'
+import '../../../out-daemon-esm/src/main/daemon/daemon-entry.js'
