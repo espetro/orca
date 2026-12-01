@@ -25,7 +25,7 @@ import {
   restrictWindowsDirectory,
   restrictWindowsPathSync,
   writeRestrictedWindowsFile
-} from './secure-path-windows-acl.ts'
+} from './secure-path-windows-acl'
 import {
   getHardenedPathCacheEntry,
   hardenedPathCacheEntriesMatch,

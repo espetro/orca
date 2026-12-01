@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import {
   resetWindowsSecurityLoadForTests,
   setWindowsSecurityForTests
-} from '../../../../shared/secure-storage/windows-security-addon.ts'
+} from '../../../../shared/secure-storage/windows-security-addon'
 import {
   createFakeWindowsSecurity,
   FAKE_USER_SID

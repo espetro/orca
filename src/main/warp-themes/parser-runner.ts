@@ -1,4 +1,4 @@
-import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
 import { app } from 'electron'
 import { join } from 'node:path'
 import type { ParsedWarpThemeResult, ParseWarpThemeOptions } from './parser'

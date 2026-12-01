@@ -7,7 +7,7 @@ it.skipIf(process.platform === 'win32')(
     // The grandchild announces its PID, then closes both inherited pipes before the root exits.
     const command = `sh -c 'trap "" TERM; echo $$ >&2; exec >/dev/null 2>&1; exec sleep 30' & wait`
     const supervisor = `
-      const { runProcess } = require('./run-process.ts')
+      const { runProcess } = require('./run-process')
       const controller = new AbortController()
       runProcess({
         program: '/bin/sh',

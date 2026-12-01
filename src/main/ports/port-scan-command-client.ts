@@ -1,12 +1,12 @@
 import { existsSync } from 'node:fs'
 import type { Worker } from 'node:worker_threads'
-import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
 import type { WorkerThreadFactory } from '../worker-threads/worker-thread-transport'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath,
   type WorkerEntryLayout
-} from '../worker-threads/worker-thread-entry-path.ts'
+} from '../worker-threads/worker-thread-entry-path'
 import { WorkerThreadRequestQueue } from '../worker-threads/worker-thread-request-queue'
 import {
   PORT_SCAN_COMMAND_TIMEOUT_MS,

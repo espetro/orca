@@ -2,11 +2,11 @@ import { recordRelayedSpan } from '../../observability/tracer'
 import { existsSync } from 'node:fs'
 import { unrefTimer } from '../../../shared/timers/unref-timer'
 import { LazyWorkerThreadHost } from '../../worker-threads/lazy-worker-thread-host'
-import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../worker-threads/worker-thread-entry-path.ts'
+} from '../../worker-threads/worker-thread-entry-path'
 import type { WorkerThreadFactory } from '../../worker-threads/worker-thread-transport'
 import type { SearchWorkerCommand, SearchWorkerResponse } from './session-search-worker-protocol'
 

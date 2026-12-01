@@ -68,7 +68,7 @@ describe('terminal path helpers', () => {
 
     it('does not double-link bare tokens that are part of an already-matched path', () => {
       const paths = pathTexts('./src/file.ts is the entry point')
-      expect(paths).toContain('./src/file.ts')
+      expect(paths).toContain('./src/file')
       expect(paths).not.toContain('file.ts')
     })
 

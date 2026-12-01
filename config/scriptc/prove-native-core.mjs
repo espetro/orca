@@ -100,7 +100,7 @@ try {
   server = await startOrcad(userData)
   const nodeHelp = spawnSync(
     process.execPath,
-    [join(root, '.scriptc/cli-esm/index.mjs'), '--help'],
+    [join(root, 'config/scriptc/cli-esm/index.mjs'), '--help'],
     {
       encoding: 'utf8'
     }

@@ -4,7 +4,7 @@ import { parse } from 'acorn'
 
 const roots = process.argv.slice(2)
 if (roots.length === 0) {
-  throw new Error('usage: node .scriptc/prepare-emitted-esm.mjs <emitted-js-root>...')
+  throw new Error('usage: node config/scriptc/prepare-emitted-esm.mjs <emitted-js-root>...')
 }
 
 function* jsFiles(dir) {

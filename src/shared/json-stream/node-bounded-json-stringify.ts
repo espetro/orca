@@ -1,4 +1,4 @@
-import { rawJsonText } from './json-raw-json-probe.ts'
+import { rawJsonText } from './json-raw-json-probe'
 export class JsonStringifyByteLimitError extends Error {
   constructor(
     readonly observedBytes: number,

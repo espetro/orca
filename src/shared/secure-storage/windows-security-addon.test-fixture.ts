@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import type { GrantAccessOptions, WindowsAce, WindowsDacl } from '@orca/windows-security'
-import type { WindowsSecurityAddon } from './windows-security-addon.ts'
+import type { WindowsSecurityAddon } from './windows-security-addon'
 
 export const FAKE_USER_SID = 'S-1-5-21-1-2-3-1001'
 

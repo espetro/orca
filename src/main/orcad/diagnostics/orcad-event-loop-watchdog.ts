@@ -1,8 +1,8 @@
 // A blocked orcad event loop keeps its process and listener alive while it accepts nothing (#34410).
 // The check runs on a worker thread, which a blocked main thread cannot starve.
 import type { Worker } from 'node:worker_threads'
-import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn.ts'
-import { activeInspectorUrl } from './inspector-url.ts'
+import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
+import { activeInspectorUrl } from './inspector-url'
 
 export const ORCAD_EVENT_LOOP_WATCHDOG_ENV = 'ORCA_ORCAD_EVENT_LOOP_WATCHDOG'
 const BEAT_INTERVAL_MS = 1_000

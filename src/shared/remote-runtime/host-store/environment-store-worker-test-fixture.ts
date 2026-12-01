@@ -1,6 +1,6 @@
 // @orca-isolated-worker: a real worker and its closed owner belong to this test file.
-import type * as WorkerSpawn from '../../../main/worker-threads/worker-thread-spawn.ts'
-import type * as WorkerEntry from '../../../main/worker-threads/worker-thread-entry-path.ts'
+import type * as WorkerSpawn from '../../../main/worker-threads/worker-thread-spawn'
+import type * as WorkerEntry from '../../../main/worker-threads/worker-thread-entry-path'
 import type { Worker } from 'node:worker_threads'
 import { buildSync } from 'esbuild'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -10,7 +10,7 @@ import { afterAll, vi } from 'vitest'
 import { closeEnvironmentStore } from './runtime-environment-store-worker-client'
 
 const startedWorkers = new Set<Worker>()
-vi.mock('../../../main/worker-threads/worker-thread-spawn.ts', async (importOriginal) => {
+vi.mock('../../../main/worker-threads/worker-thread-spawn', async (importOriginal) => {
   const actual = await importOriginal<typeof WorkerSpawn>()
   return {
     ...actual,
@@ -40,7 +40,7 @@ function workerPath(): string {
   }
   return join(bundleRoot, 'runtime-environment-store-worker-entry.js')
 }
-vi.mock('../../../main/worker-threads/worker-thread-entry-path.ts', async (importOriginal) => {
+vi.mock('../../../main/worker-threads/worker-thread-entry-path', async (importOriginal) => {
   const actual = await importOriginal<typeof WorkerEntry>()
   return {
     ...actual,

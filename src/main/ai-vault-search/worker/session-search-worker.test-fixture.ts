@@ -2,7 +2,7 @@ import type * as WorkerClient from './session-search-worker-client'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { vi } from 'vitest'
-import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
 
 vi.mock('./session-search-worker-client', async (importOriginal) => {
   const actual = await importOriginal<typeof WorkerClient>()

@@ -10,7 +10,7 @@ import { UtilityWorkerHost } from '../utility-worker-host/utility-worker-host'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../worker-threads/worker-thread-entry-path.ts'
+} from '../worker-threads/worker-thread-entry-path'
 import { JOURNAL_SQL_READER_HOST_NAME } from '../native-chat/agent-session-journal/journal-sql-reader-host-name'
 import { setJournalSqlReaderSpawner } from '../native-chat/agent-session-journal/journal-sql-reader-spawn'
 import { JOURNAL_READER_REPLY_CREDIT_BYTES } from '../native-chat/agent-session-journal/journal-sql-reader-reply-credit'
@@ -18,7 +18,7 @@ import {
   journalReaderRequestData,
   readJournalReaderRequests
 } from '../native-chat/agent-session-journal/journal-sql-reader-requests'
-import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
 import { resolveObservabilityConsent } from '../observability'
 import { getLogsDirectory } from '../observability/logs-directory'
 import { setHeavyWorkerHost } from '../utility-worker-host/heavy-worker-spawn'

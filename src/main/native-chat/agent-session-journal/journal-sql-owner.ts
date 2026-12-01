@@ -1,9 +1,9 @@
 import type { Worker } from 'node:worker_threads'
-import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../worker-threads/worker-thread-entry-path.ts'
+} from '../../worker-threads/worker-thread-entry-path'
 import type {
   JournalSqlRequest,
   JournalSqlResponse,

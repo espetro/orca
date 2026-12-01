@@ -4,7 +4,6 @@ const { realpathSync } = require('node:fs')
 const { realpath } = require('node:fs/promises')
 const { createRequire } = require('node:module')
 const { basename, isAbsolute, join, relative, toNamespacedPath } = require('node:path')
-const { pathToFileURL } = require('node:url')
 
 function isInsidePackageRoot(real, root) {
   const fromRoot = relative(root, real)
@@ -81,11 +80,9 @@ function createWindowsSecurityLoader({ stagedFilename, moduleFile, moduleDirecto
       basename(moduleFile) === 'windows-security-addon.js')
       ? join(moduleDirectory, '..')
       : moduleDirectory
-  const requireFromHere = createRequire(
-    nativeLookupDirectory === moduleDirectory
-      ? moduleFile
-      : new URL(`../${basename(moduleFile)}`, pathToFileURL(moduleFile))
-  )
+  // The loader is itself inside @orca/windows-security, so its own filename is a stable
+  // resolution base even when the caller is ESM and has no CommonJS module filename.
+  const requireFromHere = createRequire(__filename)
 
   /** Packaged resources or checkout root; electron-vite chunks sit one level deeper in out/main/chunks. */
   const appRoots = () => {
@@ -93,9 +90,14 @@ function createWindowsSecurityLoader({ stagedFilename, moduleFile, moduleDirecto
       basename(nativeLookupDirectory) === 'chunks'
         ? join(nativeLookupDirectory, '..', '..', '..')
         : join(nativeLookupDirectory, '..', '..')
+    const loaderPackageRoot = __dirname
+    const loaderAppRoot = loaderPackageRoot.includes(`${join('node_modules', '@orca')}`)
+      ? join(loaderPackageRoot, '..', '..', '..')
+      : join(loaderPackageRoot, '..', '..')
+    const roots = [checkout, loaderAppRoot]
     return 'resourcesPath' in process && typeof process.resourcesPath === 'string'
-      ? [process.resourcesPath, checkout]
-      : [checkout]
+      ? [process.resourcesPath, ...roots]
+      : roots
   }
 
   const loadOnce = () => {

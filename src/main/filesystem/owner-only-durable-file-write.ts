@@ -4,8 +4,8 @@ import { renameFileWithWindowsRetryAsync } from '../../shared/file-write/windows
 import {
   restrictWindowsDirectory,
   restrictWindowsFile
-} from '../../shared/secure-storage/secure-path-windows-acl.ts'
-import { loadWindowsSecurity } from '../../shared/secure-storage/windows-security-addon.ts'
+} from '../../shared/secure-storage/secure-path-windows-acl'
+import { loadWindowsSecurity } from '../../shared/secure-storage/windows-security-addon'
 import { durableWriteTempPath, syncDirectory } from './durable-file-write'
 
 // Windows stages here: its owner-only DACL is inherited the moment a file is created, so no other

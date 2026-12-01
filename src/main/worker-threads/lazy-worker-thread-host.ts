@@ -1,4 +1,4 @@
-import { unrefTimer } from '../../shared/timers/unref-timer.ts'
+import { unrefTimer } from '../../shared/timers/unref-timer'
 import type { WorkerRequestTransport, WorkerThreadFactory } from './worker-thread-transport'
 
 type LazyWorkerThreadHostOptions<TResponse> = {

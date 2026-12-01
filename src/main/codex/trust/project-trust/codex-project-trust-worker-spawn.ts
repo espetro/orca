@@ -1,8 +1,8 @@
-import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../../worker-threads/worker-thread-entry-path.ts'
+} from '../../../worker-threads/worker-thread-entry-path'
 import type { WorkerRequestTransport } from '../../../worker-threads/worker-thread-transport'
 
 const WORKER_ENTRY_FILENAME = 'codex-project-trust-worker-entry.js'

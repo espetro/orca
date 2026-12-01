@@ -1,5 +1,5 @@
 import { stat } from 'node:fs/promises'
-import { spawnWorkerThread } from '../../../../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../../../../worker-threads/worker-thread-spawn'
 import type { OrchestrationDb } from '../orchestration-db'
 
 // Checks often while other connections commit, rarely while none do, so an idle database barely wakes it.

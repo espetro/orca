@@ -1,10 +1,10 @@
 // The runtime's one bots DB worker: started on first use, released when idle. A crash fails the calls
 // it caught (items' with items_unavailable); the next call starts a new worker. Bot stores reach their SQL only through it.
-import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../worker-threads/worker-thread-entry-path.ts'
+} from '../../worker-threads/worker-thread-entry-path'
 import { WorkerThreadRequestQueue } from '../../worker-threads/worker-thread-request-queue'
 import type {
   WorkerRequestTransport,

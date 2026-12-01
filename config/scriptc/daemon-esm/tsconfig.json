@@ -1,5 +1,5 @@
 {
-  "extends": "../../config/tsconfig.cli.json",
+  "extends": "../../../config/tsconfig.cli.json",
   "include": ["index.mjs"],
   "exclude": [],
   "compilerOptions": {

@@ -1,0 +1,21 @@
+{
+  "extends": "../../config/tsconfig.node.json",
+  "include": [
+    "../../src/main/orcad/main.ts",
+    "../../src/main/orcad/native-thin/**/*.ts",
+    "../../src/types/**/*.d.ts",
+    "../../src/main/daemon/daemon-entry.ts",
+    "../../src/main/**/*worker*.ts",
+    "../../src/shared/**/*worker*.ts",
+    "../../src/main/**/*entry.ts",
+    "../../src/shared/**/*entry.ts"
+  ],
+  "compilerOptions": {
+    "composite": false,
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "outDir": "../../out-orcad-esm",
+    "rootDir": "..",
+    "noCheck": true
+  }
+}

@@ -8,7 +8,7 @@ import { spawnProcess } from '@orca/process-host'
 import { createRequire } from 'node:module'
 import { access, constants } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { currentWorkerEntryLayout } from '../../worker-threads/worker-thread-entry-path.ts'
+import { currentWorkerEntryLayout } from '../../worker-threads/worker-thread-entry-path'
 
 export async function journalLegacyFileLockPath(): Promise<string> {
   const name = process.platform === 'win32' ? 'journal-file-lock.exe' : 'journal-file-lock'

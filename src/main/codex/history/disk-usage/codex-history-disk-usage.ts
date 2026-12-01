@@ -1,12 +1,12 @@
 import type { Worker } from 'node:worker_threads'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { CodexHistoryDiskUsage } from '../../../../shared/workspace-cleanup/codex-history-disk-usage'
-import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn'
 import { WorkerThreadRequestQueue } from '../../../worker-threads/worker-thread-request-queue'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../../worker-threads/worker-thread-entry-path.ts'
+} from '../../../worker-threads/worker-thread-entry-path'
 import { listHostCodexRolloutHomeSources } from '../cleanup/codex-host-rollout-homes'
 import { getSystemCodexHomePath } from '../../configuration/homes/codex-home-paths'
 import type {

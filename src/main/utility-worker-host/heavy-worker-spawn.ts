@@ -1,4 +1,4 @@
-import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../worker-threads/worker-thread-spawn'
 import type { WorkerThreadRole } from '../worker-threads/worker-thread-roles'
 import type { HostedWorkerThread } from './utility-worker-host-protocol'
 

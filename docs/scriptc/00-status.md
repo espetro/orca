@@ -7,8 +7,8 @@ Single source of truth for the scriptc-native Orca core lane. The older relay-on
 The core Orca backend, CLI, workflow mutation path, and native terminal daemon run through latest `scriptc` `main` without Desktop/Web/Mobile UI. The repeatable proof is:
 
 ```sh
-node .scriptc/build-native.mjs daemon orcad-island cli
-ORCA_PROOF_NATIVE_DAEMON=1 node .scriptc/prove-native-full-core.mjs
+node config/scriptc/build-native.mjs daemon orcad-island cli
+ORCA_PROOF_NATIVE_DAEMON=1 node config/scriptc/prove-native-full-core.mjs
 ```
 
 Latest proof artifact: `/tmp/orca-native-full-core-proof.json`, `ok: true`.
@@ -21,9 +21,9 @@ Latest proof artifact: `/tmp/orca-native-full-core-proof.json`, `ok: true`.
 
 ## Architecture
 
-- CLI: `.scriptc/cli-island` is a tiny strict native launcher. The production emitted CLI runs in package island `@orca/cli-backend` through embedded libnode. `cli-static` remains available as the fully static experimental lane.
-- Backend: `.scriptc/orcad-island` is a tiny strict native launcher. The production emitted backend runs in package island `@orca/orcad-backend`; `--libnode beside` ships the module tree beside the executable.
-- Daemon: `.scriptc/daemon-esm` is statically compiled native code, with narrow Node islands only where live objects or platform facilities cannot cross scriptc's JSON island boundary (`node-pty`, bigint stat identity, xterm, process system version).
+- CLI: `config/scriptc/cli-island` is a tiny strict native launcher. The production emitted CLI runs in package island `@orca/cli-backend` through embedded libnode. `cli-static` remains available as the fully static experimental lane.
+- Backend: `config/scriptc/orcad-island` is a tiny strict native launcher. The production emitted backend runs in package island `@orca/orcad-backend`; `--libnode beside` ships the module tree beside the executable.
+- Daemon: `config/scriptc/daemon-esm` is statically compiled native code, with narrow Node islands only where live objects or platform facilities cannot cross scriptc's JSON island boundary (`node-pty`, bigint stat identity, xterm, process system version).
 
 ## Compile-time status
 
@@ -43,7 +43,7 @@ The previous monolithic backend/native CLI approach cost about 45 minutes for ba
 - Linux proof currently uses `ulimit -s 32768` and `SCR_SA_PREFAULT=0` around native daemon launch.
 - `ORCA_NODE_RUNTIME` points to the system Node executable so embedded-island children that require a Node interpreter receive one explicitly.
 - Package-island executables use adjacent `<output>.libnode` trees; those trees are required at runtime.
-- scriptc package snapshots do not preserve the daemon executable bit; `.scriptc/build-native.mjs` restores it after packaging.
+- scriptc package snapshots do not preserve the daemon executable bit; `config/scriptc/build-native.mjs` restores it after packaging.
 
 ## Remaining gaps
 

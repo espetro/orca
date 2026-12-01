@@ -5,7 +5,7 @@ import {
   prepareWindowsSecurityAddon,
   type WindowsSecurity
 } from '@orca/windows-security/loader.js'
-import { ORCAD_WINDOWS_SECURITY_FILENAME } from '../remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { ORCAD_WINDOWS_SECURITY_FILENAME } from '../remote-runtime/orcad-distribution/orcad-artifacts'
 
 export type WindowsSecurityAddon = typeof WindowsSecurityModule
 export type { WindowsSecurity }

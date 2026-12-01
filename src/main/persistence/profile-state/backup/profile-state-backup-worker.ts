@@ -3,11 +3,11 @@ import { rm } from 'node:fs/promises'
 import { profileStateBackupTemporaryPath } from './profile-state-backup-temporary-files'
 import { profileStateDatabaseFiles } from '../database/profile-state-storage-classification'
 import { dirname, join } from 'node:path'
-import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn.ts'
+import { spawnWorkerThread } from '../../../worker-threads/worker-thread-spawn'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../../worker-threads/worker-thread-entry-path.ts'
+} from '../../../worker-threads/worker-thread-entry-path'
 import { type ProfileStateBackupJob, writeProfileStateBackup } from './profile-state-backup-job'
 import { isRecord } from '../documents/profile-state-document-validation'
 

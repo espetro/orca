@@ -18,7 +18,7 @@ import { createFakeWindowsSecurity } from '../../shared/secure-storage/windows-s
 import {
   resetWindowsSecurityLoadForTests,
   setWindowsSecurityForTests
-} from '../../shared/secure-storage/windows-security-addon.ts'
+} from '../../shared/secure-storage/windows-security-addon'
 
 let dir: string
 beforeEach(() => {

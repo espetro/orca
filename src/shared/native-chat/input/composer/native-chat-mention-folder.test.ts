@@ -6,7 +6,7 @@ it.each([
   { path: 'pkg/app/src/', expected: 'src/' },
   { path: 'pkg/app/', expected: './' },
   { path: 'README.md', expected: '../../README.md' },
-  { path: 'pkg/application.ts', expected: '../application.ts' }
+  { path: 'pkg/application.ts', expected: '../application' }
 ])('names a picked workspace file from a chat running in pkg/app: %j', ({ path, expected }) => {
   expect(mentionPathFromChatFolder(path, 'pkg/app')).toBe(expected)
 })

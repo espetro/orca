@@ -15,7 +15,7 @@ import type { JournalLegacyChatComparison } from './journal-sql-reader-protocol'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../worker-threads/worker-thread-entry-path.ts'
+} from '../../worker-threads/worker-thread-entry-path'
 import type {
   JournalSqlDatabaseRead,
   JournalSqlDatabaseReadResult
