@@ -408,7 +408,7 @@
 7 src/main/daemon/launch/daemon-generation-liveness.ts
 3 src/main/daemon/launch/daemon-launch-paths.ts
 1 src/main/daemon/launch/daemon-launched-child-spawn.ts
-8 src/main/daemon/launch/daemon-launched-child.ts # why: daemon launch is one-shot startup process supervision; the direct native daemon readiness probe reuses the same synchronous artifact checks
+8 src/main/daemon/launch/daemon-launched-child.ts # why: daemon launch is one-shot startup process supervision
 19 src/main/daemon/launch/daemon-out-of-process-launcher.ts
 5 src/main/daemon/launch/daemon-protocol-cleanup.ts
 13 src/main/daemon/launch/daemon-replacement-preflight.ts
