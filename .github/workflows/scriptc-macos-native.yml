@@ -78,6 +78,7 @@ jobs:
           set -euo pipefail
           corepack enable
           pnpm install --frozen-lockfile
+          pnpm build:mobile-web
           pnpm build:orcad
           pnpm build:web
           SCRIPTC_REPO="$GITHUB_WORKSPACE/scriptc" node config/scriptc/build-native.mjs runtime
@@ -124,5 +125,25 @@ jobs:
           path: |
             out/scriptc-native-darwin-${{ matrix.arch }}.tar.gz
             out/scriptc-native-darwin-${{ matrix.arch }}.tar.zst
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build the scriptc macOS Electron app
+        shell: bash
+        env:
+          ORCA_SCRIPTC_NATIVE_RELEASE: '1'
+          ORCA_MAC_BUILD_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          pnpm install:release
+          pnpm build:mac
+
+      - name: Upload the Electron artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-scriptc-electron-darwin-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
           if-no-files-found: error
           retention-days: 14

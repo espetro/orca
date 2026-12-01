@@ -1,6 +1,14 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import {
+  chmodSync,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync
+} from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 
 export function createLocalBuildVersion(baseVersion, timestamp, commit) {
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(baseVersion)) {
@@ -17,6 +25,32 @@ export function createLocalBuildVersion(baseVersion, timestamp, commit) {
   return baseVersion.includes('-') ? `${baseVersion}.${suffix}` : `${baseVersion}-${suffix}`
 }
 
+/** Stage optional scriptc-native daemon artifacts immediately before packaging; out/ is rebuilt earlier. */
+export function stageScriptcMacArtifacts({
+  environment = process.env,
+  cwd = resolve(import.meta.dirname, '../../../..')
+} = {}) {
+  if (environment.ORCA_SCRIPTC_NATIVE_RELEASE !== '1') {
+    return []
+  }
+  const daemonSource = environment.ORCA_SCRIPTC_DAEMON ?? '/tmp/daemon-entry'
+  const stagingDir = resolve(cwd, 'out/native/scriptc-daemon')
+  const daemonTarget = join(stagingDir, 'daemon-entry')
+  rmSync(resolve(cwd, 'out/main/daemon-entry'), { force: true })
+  rmSync(resolve(cwd, 'out/main/daemon-entry.libnode'), { recursive: true, force: true })
+  rmSync(stagingDir, { recursive: true, force: true })
+  mkdirSync(dirname(daemonTarget), { recursive: true })
+  copyFileSync(daemonSource, daemonTarget)
+  chmodSync(daemonTarget, 0o755)
+  const staged = [daemonTarget]
+  const islandSource = `${daemonSource}.libnode`
+  if (existsSync(islandSource)) {
+    cpSync(islandSource, `${daemonTarget}.libnode`, { recursive: true, verbatimSymlinks: true })
+    staged.push(`${daemonTarget}.libnode`)
+  }
+  return staged
+}
+
 export function getLocalBuildIdentity() {
   const packageJson = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
   const commit = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], {
@@ -31,9 +65,22 @@ export function getLocalBuildIdentity() {
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   const identity = getLocalBuildIdentity()
   console.log(`[build:mac] local update version ${identity.version}`)
+  stageScriptcMacArtifacts()
+  const nativeArch = process.env.ORCA_MAC_BUILD_ARCH ?? process.arch
+  if (process.env.ORCA_SCRIPTC_NATIVE_RELEASE === '1' && !['x64', 'arm64'].includes(nativeArch)) {
+    throw new Error(`Unsupported macOS scriptc build architecture: ${nativeArch}`)
+  }
+  const archArgs = process.env.ORCA_SCRIPTC_NATIVE_RELEASE === '1' ? [`--${nativeArch}`] : []
   execFileSync(
     process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
-    ['exec', 'electron-builder', '--config', 'config/electron-builder.config.cjs', '--mac'],
+    [
+      'exec',
+      'electron-builder',
+      '--config',
+      'config/electron-builder.config.cjs',
+      '--mac',
+      ...archArgs
+    ],
     {
       env: {
         ...process.env,
