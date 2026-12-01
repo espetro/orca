@@ -83,7 +83,9 @@ export async function startNodeScript(args) {
     return { exitCode: 1 }
   }
   if (scriptPath.endsWith('/daemon-entry.js') || scriptPath === 'daemon-entry.js') {
-    return startDaemon(scriptArgs)
+    await startDaemon(scriptArgs)
+    await waitForEmbeddedExit()
+    return { exitCode: typeof process.exitCode === 'number' ? process.exitCode : 0 }
   }
   writeProcessArgv(scriptPath, scriptArgs)
   requireHere(scriptPath)
