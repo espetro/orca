@@ -2,6 +2,9 @@ name: scriptc Linux native validation
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'scriptc/native-*'
   pull_request:
     types: [labeled]
 
@@ -15,7 +18,7 @@ concurrency:
 jobs:
   cli-webapp:
     name: scriptc CLI+webapp (linux-x64)
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'scriptc-linux'
+    if: github.event_name != 'pull_request' || github.event.label.name == 'scriptc-linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
