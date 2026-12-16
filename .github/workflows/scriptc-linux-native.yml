@@ -1,0 +1,148 @@
+name: scriptc Linux native validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scriptc-linux-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cli-webapp:
+    name: scriptc CLI+webapp (linux-x64)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'scriptc-linux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+
+      - name: Download the scriptc v0.6.0-t3 release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/scriptc-v060-t3/compiler /tmp/scriptc-v060-t3/libnode
+          cd /tmp/scriptc-v060-t3
+          base=https://github.com/espetro/scriptc/releases/download/v0.6.0-t3
+          compiler=scriptc-0.6.0-linux-x64-gnu.tar.gz
+          libnode=scriptc-libnode-linux-x64-gnu.tar.gz
+          curl -fL --retry 3 -o SHA256SUMS "$base/SHA256SUMS"
+          curl -fL --retry 3 -o "$compiler" "$base/$compiler"
+          curl -fL --retry 3 -o "$libnode" "$base/$libnode"
+          grep "  $compiler$" SHA256SUMS > SHA256SUMS.selected
+          grep "  $libnode$" SHA256SUMS >> SHA256SUMS.selected
+          sha256sum -c SHA256SUMS.selected
+          tar -xzf "$compiler" -C compiler
+          tar -xzf "$libnode" -C libnode
+          chmod +x compiler/bin/scriptc
+          compiler/bin/scriptc --version
+
+      - name: Install Linux packaging dependencies
+        shell: bash
+        run: sudo apt-get update && sudo apt-get install -y python3-gi gir1.2-atspi-2.0 at-spi2-core xclip xdotool rpm xz-utils
+
+      - name: Install zig for the glibc-floor launcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp
+          curl -fsSL --retry 3 -o zig-index.json https://ziglang.org/download/index.json
+          archive=zig-x86_64-linux-0.16.0.tar.xz
+          expected=$(python3 -c 'import json; print(json.load(open("zig-index.json"))["0.16.0"]["x86_64-linux"]["shasum"])')
+          curl -fsSL --retry 3 -o "$archive" "https://ziglang.org/download/0.16.0/$archive"
+          echo "$expected  $archive" | sha256sum -c
+          tar -xf "$archive"
+          echo "/tmp/zig-x86_64-linux-0.16.0" >> "$GITHUB_PATH"
+
+      - name: Use external node-gyp to avoid pnpm's bundled copy
+        shell: bash
+        run: |
+          npm install -g node-gyp@11.5.0
+          echo "npm_config_node_gyp=$(npm root -g)/node-gyp/bin/node-gyp.js" >> "$GITHUB_ENV"
+
+      - name: Build Orca web, backend, and scriptc runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          pnpm install:release
+          pnpm -C mobile install --frozen-lockfile
+          pnpm build:mobile-web
+          pnpm build:orcad
+          pnpm build:web
+          SCRIPTC_CLI=/tmp/scriptc-v060-t3/compiler/bin/scriptc SCRIPTC_LIBNODE=/tmp/scriptc-v060-t3/libnode/scriptc-libnode-linux-x64-gnu node config/scriptc/build-native.mjs runtime
+          node config/scriptc/package-native-release.mjs
+
+      - name: Smoke-test native CLI and web server
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_dir="out/scriptc-native-linux-x64"
+          profile=$(mktemp -d)
+          port=6793
+          (
+            cd "$release_dir"
+            ORCA_USER_DATA="$profile" ./orca-server --port "$port" --json >"$profile/server.log" 2>&1
+          ) &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for _ in $(seq 1 120); do
+            grep -q orca_server_ready "$profile/server.log" 2>/dev/null && break
+            kill -0 "$server_pid" 2>/dev/null || break
+            sleep 1
+          done
+          grep -q orca_server_ready "$profile/server.log" || {
+            cat "$profile/server.log" >&2
+            exit 1
+          }
+          (
+            cd "$release_dir"
+            ORCA_USER_DATA_PATH="$profile" ./orca status --json >"$profile/status.json"
+          )
+          web_url=$(node -e 'for (const line of require("fs").readFileSync(process.argv[1],"utf8").split("\n")) { try { const row=JSON.parse(line); if (row.type==="orca_server_ready" && row.pairing?.webClientUrl) { console.log(row.pairing.webClientUrl); process.exit(0) } } catch {} } process.exit(1)' "$profile/server.log")
+          curl -fsS "$web_url" | grep -qi '<html'
+          node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(s.result?.runtime?.state!=="ready"||s.result?.graph?.state!=="ready") throw new Error(`status not ready: ${JSON.stringify(s)}`); console.log("native cli+webapp smoke passed")' "$profile/status.json"
+
+      - name: Upload the CLI+webapp artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-scriptc-native-linux-x64
+          path: |
+            out/scriptc-native-linux-x64.tar.gz
+            out/scriptc-native-linux-x64.tar.zst
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build the scriptc Linux Electron app
+        shell: bash
+        env:
+          ORCA_SCRIPTC_NATIVE_RELEASE: '1'
+          ORCA_LINUX_BUILD_ARCH: x64
+        run: |
+          set -euo pipefail
+          pnpm build:linux
+
+      - name: Upload the Electron artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-scriptc-electron-linux-x64
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.rpm
+            dist/*.blockmap
+            dist/*.yml
+          if-no-files-found: error
+          retention-days: 14

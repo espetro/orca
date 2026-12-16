@@ -29,55 +29,29 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Checkout scriptc
-        uses: actions/checkout@v6
-        with:
-          repository: espetro/scriptc
-          ref: main
-          path: scriptc
-          persist-credentials: false
-
       - uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version-file: package.json
 
-      - name: Install pinned scriptc macOS runtime packs
+      - name: Download the scriptc v0.6.0-t3 release
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/scriptc-mac-packs
-          cd /tmp/scriptc-mac-packs
-          npm pack \
-            "@scriptc/llvm-darwin-${{ matrix.arch }}@0.4.17" \
-            "@scriptc/runtime-darwin-${{ matrix.arch }}@0.4.17"
-          pack_base=https://github.com/espetro/scriptc/releases/download/v0.4.17-orca-native.1
-          pack_name=scriptc-libnode-darwin-${{ matrix.arch }}-24.22.3.tgz
-          curl -fL --retry 3 -o "$pack_name" "$pack_base/$pack_name"
-          curl -fL --retry 3 -o "$pack_name.sha256" "$pack_base/$pack_name.sha256"
-          shasum -a 256 -c "$pack_name.sha256"
-          extract_pack() {
-            local kind=$1
-            local stage
-            stage=$(mktemp -d)
-            tar -xzf "scriptc-${kind}-darwin-${{ matrix.arch }}-0.4.17.tgz" -C "$stage"
-            cp -R "$stage/package/" "$GITHUB_WORKSPACE/scriptc/packages/${kind}-darwin-${{ matrix.arch }}/"
-            rm -rf "$stage"
-          }
-          extract_pack llvm
-          extract_pack runtime
-          stage=$(mktemp -d)
-          tar -xzf "$pack_name" -C "$stage"
-          cp -R "$stage/package/" "$GITHUB_WORKSPACE/scriptc/packages/libnode-darwin-${{ matrix.arch }}/"
-          rm -rf "$stage"
-
-      - name: Build the scriptc compiler
-        shell: bash
-        run: |
-          set -euo pipefail
-          corepack enable
-          cd scriptc
-          pnpm install --frozen-lockfile
-          pnpm --dir packages/compiler build
+          mkdir -p /tmp/scriptc-v060-t3/compiler /tmp/scriptc-v060-t3/libnode
+          cd /tmp/scriptc-v060-t3
+          base=https://github.com/espetro/scriptc/releases/download/v0.6.0-t3
+          compiler=scriptc-0.6.0-darwin-${{ matrix.arch }}.tar.gz
+          libnode=scriptc-libnode-darwin-${{ matrix.arch }}.tar.gz
+          curl -fL --retry 3 -o SHA256SUMS "$base/SHA256SUMS"
+          curl -fL --retry 3 -o "$compiler" "$base/$compiler"
+          curl -fL --retry 3 -o "$libnode" "$base/$libnode"
+          grep "  $compiler$" SHA256SUMS > SHA256SUMS.selected
+          grep "  $libnode$" SHA256SUMS >> SHA256SUMS.selected
+          shasum -a 256 -c SHA256SUMS.selected
+          tar -xzf "$compiler" -C compiler
+          tar -xzf "$libnode" -C libnode
+          chmod +x compiler/bin/scriptc
+          compiler/bin/scriptc --version
 
       - name: Build Orca web, backend, and scriptc runtime
         shell: bash
@@ -89,7 +63,7 @@ jobs:
           pnpm build:mobile-web
           pnpm build:orcad
           pnpm build:web
-          SCRIPTC_REPO="$GITHUB_WORKSPACE/scriptc" node config/scriptc/build-native.mjs runtime
+          SCRIPTC_CLI=/tmp/scriptc-v060-t3/compiler/bin/scriptc SCRIPTC_LIBNODE=/tmp/scriptc-v060-t3/libnode/scriptc-libnode-darwin-${{ matrix.arch }} node config/scriptc/build-native.mjs runtime
           node config/scriptc/package-native-release.mjs
 
       - name: Smoke-test native CLI and web server
