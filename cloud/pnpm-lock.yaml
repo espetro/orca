@@ -4,6 +4,14 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  pg-types@2.2.0:
+    hash: 58dc1c5829285ef72ecd360d521d64fe0d511c61211d10d08b14a49613f10725
+    path: patches/pg-types@2.2.0.patch
+  pg@8.22.0:
+    hash: 31eb99d487260e7fac131e0e7c422c300a2a2f6568e07f24134f987a7d5b051f
+    path: patches/pg@8.22.0.patch
+
 importers:
 
   .:
@@ -40,7 +48,7 @@ importers:
         version: 4.13.10
       pg:
         specifier: ^8.22.0
-        version: 8.22.0
+        version: 8.22.0(patch_hash=31eb99d487260e7fac131e0e7c422c300a2a2f6568e07f24134f987a7d5b051f)
       pg-connection-string:
         specifier: 2.14.0
         version: 2.14.0
@@ -86,7 +94,7 @@ importers:
         version: 6.2.12
       pg:
         specifier: ^8.22.0
-        version: 8.22.0
+        version: 8.22.0(patch_hash=31eb99d487260e7fac131e0e7c422c300a2a2f6568e07f24134f987a7d5b051f)
       tweetnacl:
         specifier: ^1.0.3
         version: 1.0.3
@@ -1190,7 +1198,7 @@ snapshots:
     dependencies:
       '@types/node': 24.19.0
       pg-protocol: 1.15.0
-      pg-types: 2.2.0
+      pg-types: 2.2.0(patch_hash=58dc1c5829285ef72ecd360d521d64fe0d511c61211d10d08b14a49613f10725)
 
   '@types/ws@8.18.1':
     dependencies:
@@ -1449,13 +1457,13 @@ snapshots:
 
   pg-int8@1.0.1: {}
 
-  pg-pool@3.14.0(pg@8.22.0):
+  pg-pool@3.14.0(pg@8.22.0(patch_hash=31eb99d487260e7fac131e0e7c422c300a2a2f6568e07f24134f987a7d5b051f)):
     dependencies:
-      pg: 8.22.0
+      pg: 8.22.0(patch_hash=31eb99d487260e7fac131e0e7c422c300a2a2f6568e07f24134f987a7d5b051f)
 
   pg-protocol@1.15.0: {}
 
-  pg-types@2.2.0:
+  pg-types@2.2.0(patch_hash=58dc1c5829285ef72ecd360d521d64fe0d511c61211d10d08b14a49613f10725):
     dependencies:
       pg-int8: 1.0.1
       postgres-array: 2.0.0
@@ -1463,12 +1471,12 @@ snapshots:
       postgres-date: 1.0.7
       postgres-interval: 1.2.0
 
-  pg@8.22.0:
+  pg@8.22.0(patch_hash=31eb99d487260e7fac131e0e7c422c300a2a2f6568e07f24134f987a7d5b051f):
     dependencies:
       pg-connection-string: 2.14.0
-      pg-pool: 3.14.0(pg@8.22.0)
+      pg-pool: 3.14.0(pg@8.22.0(patch_hash=31eb99d487260e7fac131e0e7c422c300a2a2f6568e07f24134f987a7d5b051f))
       pg-protocol: 1.15.0
-      pg-types: 2.2.0
+      pg-types: 2.2.0(patch_hash=58dc1c5829285ef72ecd360d521d64fe0d511c61211d10d08b14a49613f10725)
       pgpass: 1.0.5
     optionalDependencies:
       pg-cloudflare: 1.4.0
