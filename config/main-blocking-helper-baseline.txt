@@ -368,7 +368,7 @@
 1 src/main/daemon/endpoint/identity/daemon-process-inspection.ts
 4 src/main/daemon/endpoint/identity/daemon-process-start-time.ts
 5 src/main/daemon/endpoint/publication/daemon-endpoint-lifecycle.ts
-6 src/main/daemon/endpoint/publication/daemon-endpoint-ownership.ts
+10 src/main/daemon/endpoint/publication/daemon-endpoint-ownership.ts # scriptc: inode probes moved into the embedded Node stat island unchanged; same one-shot publish/replace work, now counted as helper references
 1 src/main/daemon/endpoint/publication/daemon-private-file-modes.ts
 3 src/main/daemon/endpoint/publication/daemon-socket-endpoint-path.ts
 4 src/main/daemon/executable-host/linux/daemon-appimage-generation-launch.ts
@@ -828,6 +828,7 @@
 14 src/main/orcad/host-lifecycle/managed-stop/orcad-managed-stop-completion.ts
 3 src/main/orcad/host-lifecycle/managed-stop/orcad-managed-stop-decision.ts
 4 src/main/orcad/host-lifecycle/managed-stop/orcad-managed-stop-request.ts
+6 src/main/orcad/native-thin/native-thin-orcad.ts # one-shot startup socket and metadata setup; proof-only thin native server
 3 src/main/orcad/host-lifecycle/managed-stop/orcad-stop-request-listener.ts
 4 src/main/orcad/host-lifecycle/orcad-lifecycle.ts
 3 src/main/orcad/host-runtime/orcad-entry.ts

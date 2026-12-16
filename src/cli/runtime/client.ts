@@ -169,17 +169,11 @@ export class RuntimeClient {
       compatibilityEnvelope
     )
     if (this.remoteSelected) {
-      const [transportModule, remoteCompat, recordRuntimeEnvironmentUsage] = await Promise.all([
+      const [transport, remoteCompat, recordRuntimeEnvironmentUsage] = await Promise.all([
         loadWebSocketTransport(),
         this.getRemoteCompat(),
         loadRecordRuntimeEnvironmentUsage()
       ])
-      // scriptc: a module namespace is not width-coerced to the transport record; pass the same functions explicitly.
-      const transport = {
-        sendWebSocketRequest: transportModule.sendWebSocketRequest,
-        sendWebSocketRequestWithStatusPreflight:
-          transportModule.sendWebSocketRequestWithStatusPreflight
-      }
       let response
       try {
         response = await remoteCompat.send<TResult>({

@@ -87,12 +87,6 @@ export class DaemonClientConnections {
     }
     const decoder = new StringDecoder('utf8')
     let helloComplete = false
-    const firstData = (chunk: Buffer): void => {
-      // scriptc: listener removal is not lowered on dynamic sockets; the retired hello parser stays inert.
-      if (!helloComplete) {
-        parser.feed(decoder.write(chunk))
-      }
-    }
     const parser = createNdjsonParser(
       (message) => {
         helloComplete = true
@@ -100,7 +94,8 @@ export class DaemonClientConnections {
       },
       () => socket.destroy()
     )
-    socket.on('data', firstData)
+    // scriptc: listener removal is not lowered on dynamic sockets; the retired hello parser stays inert.
+    socket.on('data', (chunk) => !helloComplete && parser.feed(decoder.write(chunk)))
   }
 
   get(clientId: string): ConnectedDaemonClient | undefined {
@@ -315,13 +310,8 @@ export class DaemonClientConnections {
     client.streamSocket = socket
     client.streamFraming = streamFraming
     socket.on('drain', () => this.options.streamDataBatcher.flush(client.clientId))
-    let cleaned = false
+    // scriptc: listener removal is not lowered on dynamic sockets; the identity check below keeps the terminal close/error pair idempotent.
     const cleanup = (): void => {
-      // scriptc: listener removal is not lowered on dynamic sockets; close/error are terminal here.
-      if (cleaned) {
-        return
-      }
-      cleaned = true
       if (this.clients.get(client.clientId) !== client || client.streamSocket !== socket) {
         return
       }

@@ -99,7 +99,9 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
       '--config',
       'config/electron-builder.config.cjs',
       '--mac',
-      ...archArgs
+      ...archArgs,
+      '--publish',
+      'never'
     ],
     {
       env: {

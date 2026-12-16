@@ -10,18 +10,7 @@ import {
 import { readWindowsPathRegistry } from './windows-path-registry-reader'
 import { windowsDiscovery } from '../../worker-thread-child-process/windows-discovery'
 
-// scriptc: the wide child_process types have no lowering; these are the callback shapes this file uses.
-type ExecFile = (
-  executable: string,
-  args: string[],
-  options: { encoding: 'utf8'; timeout: number; windowsHide: boolean },
-  callback: (error: unknown, stdout: string | Buffer) => void
-) => void
-type ExecFileSync = (
-  executable: string,
-  args: string[],
-  options: { encoding: 'utf8'; timeout: number; windowsHide: boolean }
-) => string | Buffer
+import type { ExecFile, ExecFileSync } from './windows-path-exec-file-types'
 
 type ReadWindowsPathOptions = {
   execFile?: ExecFile

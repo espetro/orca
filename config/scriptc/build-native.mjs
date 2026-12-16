@@ -75,6 +75,25 @@ function run(command, args, env = {}) {
   }
 }
 
+// scriptc: the runtime-pack link binds the host's glibc symbol versions; zig cc caps them at Orca's Ubuntu 20.04 floor.
+function linuxFloorLinker() {
+  if (process.platform !== 'linux' || process.env.SCRIPTC_LINKER) {
+    return null
+  }
+  const zig = process.env.ORCA_ZIG ?? process.env.SCRIPTC_ZIG ?? 'zig'
+  const probe = spawnSync(zig, ['version'], { stdio: 'ignore' })
+  if (probe.error || probe.status !== 0) {
+    return null
+  }
+  const target = process.arch === 'arm64' ? 'aarch64-linux-gnu.2.31' : 'x86_64-linux-gnu.2.31'
+  const wrapper = join(root, 'out/scriptc-linux-floor-linker.sh')
+  mkdirSync(dirname(wrapper), { recursive: true })
+  writeFileSync(wrapper, `#!/bin/sh\nexec "${zig}" cc "$@" -target ${target}\n`)
+  chmodSync(wrapper, 0o755)
+  return wrapper
+}
+const floorLinker = linuxFloorLinker()
+
 // scriptc: fresh checkouts do not depend on @scriptc/node; make the workspace compiler-visible.
 const scriptcNodePackage = process.env.SCRIPTC_NODE_PACKAGE ?? join(scriptcRepo, 'packages/node')
 const scriptcNodeLink = join(root, 'node_modules/@scriptc/node')
@@ -317,6 +336,7 @@ for (const target of compileOrder) {
       SCRIPTC_INCR_LOWERING: '1',
       SCRIPTC_INCR_LOWERING_FIRST: '1',
       SCRIPTC_LIBNODE: libnode,
+      ...(floorLinker === null ? {} : { SCRIPTC_LINKER: floorLinker }),
       SCRIPTC_TIMING: '1'
     }
   )

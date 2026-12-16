@@ -1,6 +1,12 @@
 // Lazy-load offline launch and remote pairing modules so local CLI calls skip those dependencies (#60342).
-export const loadWebSocketTransport = async () =>
-  await import('./connection/websocket-transport.js')
+export const loadWebSocketTransport = async () => {
+  // scriptc: a module namespace is not width-coerced to the transport record; return the same functions as a literal.
+  const transport = await import('./connection/websocket-transport.js')
+  return {
+    sendWebSocketRequest: transport.sendWebSocketRequest,
+    sendWebSocketRequestWithStatusPreflight: transport.sendWebSocketRequestWithStatusPreflight
+  }
+}
 
 export const loadOpenLocalOrca = async () =>
   (await import('./app-launch/open-local-orca.js')).openLocalOrca

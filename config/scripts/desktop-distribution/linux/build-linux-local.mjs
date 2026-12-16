@@ -87,6 +87,8 @@ export function buildLinuxElectronBuilderArgs(arch, extraArgs = []) {
     'deb',
     'rpm',
     `--${arch}`,
+    '--publish',
+    'never',
     ...extraArgs
   ]
 }
