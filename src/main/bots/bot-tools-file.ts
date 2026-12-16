@@ -50,7 +50,20 @@ function writeServers(
   folder: string,
   snapshot: BotToolsSnapshot,
   entries: readonly BotToolChange[],
-  options: ChangeOptions
+  options: Pick<ChangeOptions, 'rename' | 'credentials' | 'replaceSignInWithHeaders'> & {
+    file?: BotToolsSnapshot['file']
+    /** Runs once the file is written, before the dropped values are cleaned up. */
+    committed?: () => void
+  } = {}
+): void {
+  // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
+  const {
+    rename,
+    credentials = new Map(),
+    file = snapshot.file,
+    replaceSignInWithHeaders = false,
+    committed
+  } = options
   const added = new Map<string, BotToolCredential>()
   // New sign-ins start signed out, created with the file write and rolled back with it.
   const signIns = new Map<string, string>()
@@ -220,11 +233,10 @@ export function changeBotToolEntries(
 function changeSnapshot(
   folder: string,
   change: (snapshot: BotToolsSnapshot) => BotToolChange[],
-  // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
-  const { expectedVersion, rename, credentials, topLevel, replaceSignInWithHeaders } = options
+  options: ChangeOptions
 ): Promise<void> {
   // scriptc: destructuring here keeps optional emitted-JavaScript properties optional.
-  const { expectedVersion, rename, credentials, topLevel } = options
+  const { expectedVersion, rename, credentials, topLevel, replaceSignInWithHeaders } = options
   return botToolCredentialsTransaction(folder, async () => {
     const snapshot = await readMigratedSnapshot(folder)
     if (expectedVersion !== undefined && expectedVersion !== snapshot.version) {

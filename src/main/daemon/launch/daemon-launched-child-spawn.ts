@@ -227,7 +227,9 @@ export function spawnDaemonChildProcess(
   const childOptions: Pick<ForkSpec, 'cwd' | 'detached' | 'stdio'> = {
     cwd: userDataPath,
     detached: true,
-    stdio: executableDaemonEntry ? ['ignore', 'ignore', 'pipe'] : ['ignore', 'ignore', 'pipe', 'ipc']
+    stdio: executableDaemonEntry
+      ? ['ignore', 'ignore', 'pipe']
+      : ['ignore', 'ignore', 'pipe', 'ipc']
   }
   const unwrapped = !useDurableScope && !appImage && !extractedGeneration
   if (unwrapped && !fdClosingExec && !internalChild && executableDaemonEntry) {
@@ -275,7 +277,7 @@ export function spawnDaemonChildProcess(
               env: daemonEnv
             }
           : {
-              command: relocatedExecPath ?? (nodeRuntimeExecPath ?? process.execPath),
+              command: relocatedExecPath ?? nodeRuntimeExecPath ?? process.execPath,
               args: [
                 // The fork this replaces passed main's execArgv.
                 ...(unwrapped ? process.execArgv : []),

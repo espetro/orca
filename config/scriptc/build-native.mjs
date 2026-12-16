@@ -16,6 +16,7 @@ const root = resolve(import.meta.dirname, '../..')
 const scriptcRepo = process.env.SCRIPTC_REPO ?? resolve(root, '../scriptc')
 const node = process.execPath
 const pnpm = process.env.PNPM ?? 'pnpm'
+const scriptcCompiler = process.env.SCRIPTC_CLI ?? null
 function resolveLibnodeTarget(environment, platform, arch) {
   const requested = environment.SCRIPTC_TARGET ?? ''
   const targetArch =
@@ -75,7 +76,7 @@ function run(command, args, env = {}) {
 }
 
 // scriptc: fresh checkouts do not depend on @scriptc/node; make the workspace compiler-visible.
-const scriptcNodePackage = join(scriptcRepo, 'packages/node')
+const scriptcNodePackage = process.env.SCRIPTC_NODE_PACKAGE ?? join(scriptcRepo, 'packages/node')
 const scriptcNodeLink = join(root, 'node_modules/@scriptc/node')
 if (!existsSync(scriptcNodeLink) && existsSync(scriptcNodePackage)) {
   rmSync(scriptcNodeLink, { force: true })
@@ -276,13 +277,19 @@ for (const target of compileOrder) {
     cpSync(entries.daemon[1], packagedDaemon)
     chmodSync(packagedDaemon, 0o755)
   }
+  const compilerCommand = scriptcCompiler ?? node
+  const compilerArgs = scriptcCompiler
+    ? []
+    : [
+        '--stack-size=8192',
+        '--import',
+        join(scriptcRepo, 'node_modules/tsx/dist/loader.mjs'),
+        join(scriptcRepo, 'packages/cli/src/main.ts')
+      ]
   run(
-    node,
+    compilerCommand,
     [
-      '--stack-size=8192',
-      '--import',
-      join(scriptcRepo, 'node_modules/tsx/dist/loader.mjs'),
-      join(scriptcRepo, 'packages/cli/src/main.ts'),
+      ...compilerArgs,
       'build',
       entry[0],
       '-o',

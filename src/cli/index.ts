@@ -31,4 +31,3 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.m
     void import('./cli-main.js').then(({ runCliExecutable }) => runCliExecutable(argv, cwd))
   }
 }
-}
