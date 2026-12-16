@@ -25,6 +25,7 @@ const nodeExecutable = process.env.ORCA_BENCH_NODE_EXECUTABLE ?? process.execPat
 const warmupRequests = Number(process.env.ORCA_BENCH_WARMUP_REQUESTS ?? 10)
 const settleMs = Number(process.env.ORCA_BENCH_SETTLE_MS ?? 3000)
 const repetitions = Number(process.env.ORCA_BENCH_REPETITIONS ?? 1)
+const samplePeak = process.env.ORCA_BENCH_SAMPLE_PEAK === '1'
 const serverCpus = process.env.ORCA_BENCH_SERVER_CPUS
 const { getCliStatus } = await import(join(root, 'out-esm/src/cli/runtime/status/status.js'))
 const execFileAsync = promisify(execFile)
@@ -391,21 +392,23 @@ async function measureSustained(kind, userData) {
     const idleBeforeLoadMemory = await processTreeSample(server.child.pid)
     let peakMemory = idleBeforeLoadMemory
     let sampling = false
-    const peakSampler = setInterval(() => {
-      if (sampling) {
-        return
-      }
-      sampling = true
-      void processTreeSample(server.child.pid)
-        .then((sample) => {
-          if (sample && (!peakMemory || sample.rssBytes > peakMemory.rssBytes)) {
-            peakMemory = sample
+    const peakSampler = samplePeak
+      ? setInterval(() => {
+          if (sampling) {
+            return
           }
-        })
-        .finally(() => {
-          sampling = false
-        })
-    }, 100)
+          sampling = true
+          void processTreeSample(server.child.pid)
+            .then((sample) => {
+              if (sample && (!peakMemory || sample.rssBytes > peakMemory.rssBytes)) {
+                peakMemory = sample
+              }
+            })
+            .finally(() => {
+              sampling = false
+            })
+        }, 100)
+      : null
     const latencies = []
     let errors = 0
     const sequentialStarted = performance.now()
@@ -444,7 +447,9 @@ async function measureSustained(kind, userData) {
       performance.now() - concurrentStarted
     )
     const persistent = await measurePersistentSustained(userData)
-    clearInterval(peakSampler)
+    if (peakSampler) {
+      clearInterval(peakSampler)
+    }
     const postLoadMemory = await processTreeSample(server.child.pid)
     if (postLoadMemory && (!peakMemory || postLoadMemory.rssBytes > peakMemory.rssBytes)) {
       peakMemory = postLoadMemory
@@ -517,6 +522,7 @@ const result = {
     settleMs,
     repetitions,
     serverCpus,
+    samplePeak,
     alternatesOrder: repetitions > 1
   },
   ...measurements
