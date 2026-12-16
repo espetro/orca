@@ -1,9 +1,10 @@
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { createConnection } from 'node:net'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { promisify } from 'node:util'
 
 const root = resolve(new URL('..', import.meta.url).pathname, '..')
 const nodeBackend = process.env.ORCA_BENCH_NODE_BACKEND ?? join(root, 'out/orcad/orcad.js')
@@ -26,6 +27,105 @@ const settleMs = Number(process.env.ORCA_BENCH_SETTLE_MS ?? 3000)
 const repetitions = Number(process.env.ORCA_BENCH_REPETITIONS ?? 1)
 const serverCpus = process.env.ORCA_BENCH_SERVER_CPUS
 const { getCliStatus } = await import(join(root, 'out-esm/src/cli/runtime/status/status.js'))
+const execFileAsync = promisify(execFile)
+
+function sumProcessTreeRss(rows, rootPid) {
+  const byPid = new Map()
+  const childrenByPpid = new Map()
+  for (const row of rows) {
+    if (!byPid.has(row.pid)) {
+      byPid.set(row.pid, row)
+    }
+    const children = childrenByPpid.get(row.ppid) ?? []
+    children.push(row.pid)
+    childrenByPpid.set(row.ppid, children)
+  }
+  if (!byPid.has(rootPid)) {
+    return null
+  }
+  let rssBytes = 0
+  let processCount = 0
+  const queue = [rootPid]
+  const seen = new Set()
+  while (queue.length > 0) {
+    const pid = queue.shift()
+    if (seen.has(pid)) {
+      continue
+    }
+    seen.add(pid)
+    const row = byPid.get(pid)
+    if (!row) {
+      continue
+    }
+    rssBytes += row.rssBytes
+    processCount += 1
+    queue.push(...(childrenByPpid.get(pid) ?? []))
+  }
+  return { rssBytes, processCount }
+}
+
+async function processTreeSample(rootPid) {
+  if (process.platform === 'win32') {
+    const command =
+      "$ErrorActionPreference = 'Stop'; Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,WorkingSetSize | ForEach-Object { [string]::Join([char]9, @($_.ProcessId, $_.ParentProcessId, $_.WorkingSetSize)) }"
+    const { stdout } = await execFileAsync(
+      'powershell.exe',
+      ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command],
+      { maxBuffer: 16 * 1024 * 1024 }
+    )
+    const rows = []
+    for (const line of stdout.split(/\r?\n/)) {
+      const [pid, ppid, rssBytes] = line.trim().split('\t').map(Number)
+      if (Number.isInteger(pid) && Number.isInteger(ppid) && Number.isFinite(rssBytes)) {
+        rows.push({ pid, ppid, rssBytes })
+      }
+    }
+    return sumProcessTreeRss(rows, rootPid)
+  }
+  const { stdout } = await execFileAsync('ps', ['-axo', 'pid=,ppid=,rss='], {
+    maxBuffer: 16 * 1024 * 1024
+  })
+  const rows = []
+  for (const line of stdout.split('\n')) {
+    const [pid, ppid, rssKb] = line.trim().split(/\s+/).map(Number)
+    if (Number.isInteger(pid) && Number.isInteger(ppid) && Number.isFinite(rssKb)) {
+      rows.push({ pid, ppid, rssBytes: rssKb * 1024 })
+    }
+  }
+  return sumProcessTreeRss(rows, rootPid)
+}
+
+function memorySummary(sample) {
+  return sample
+    ? {
+        rssBytes: sample.rssBytes,
+        processCount: sample.processCount
+      }
+    : {
+        rssBytes: null,
+        processCount: null
+      }
+}
+
+function averageNullable(values) {
+  const finite = values.filter((value) => Number.isFinite(value))
+  return finite.length === 0
+    ? null
+    : Math.round(finite.reduce((sum, value) => sum + value, 0) / finite.length)
+}
+
+function summarizeMemoryRuns(runs) {
+  const point = (name) => ({
+    rssBytes: averageNullable(runs.map((run) => run.memory[name].rssBytes)),
+    processCount: averageNullable(runs.map((run) => run.memory[name].processCount))
+  })
+  return {
+    ready: point('ready'),
+    idleBeforeLoad: point('idleBeforeLoad'),
+    postLoad: point('postLoad'),
+    peak: point('peak')
+  }
+}
 
 function withServerAffinity(spec) {
   if (!serverCpus || process.platform !== 'linux') {
@@ -157,7 +257,8 @@ function summarizeSustainedRuns(runs) {
     persistent: {
       sequential: summarizeLaneRuns(runs.map((run) => run.persistent.sequential)),
       concurrent: summarizeLaneRuns(runs.map((run) => run.persistent.concurrent))
-    }
+    },
+    memory: summarizeMemoryRuns(runs)
   }
 }
 
@@ -279,6 +380,7 @@ async function readReadyStatus(userData) {
 async function measureSustained(kind, userData) {
   const server = await startBackend(kind, userData)
   try {
+    const readyMemory = await processTreeSample(server.child.pid)
     // Startup work can outlive the readiness line; sustained lanes start only after it settles.
     if (settleMs > 0) {
       await new Promise((resolvePromise) => setTimeout(resolvePromise, settleMs))
@@ -286,6 +388,24 @@ async function measureSustained(kind, userData) {
     for (let index = 0; index < warmupRequests; index += 1) {
       await readReadyStatus(userData)
     }
+    const idleBeforeLoadMemory = await processTreeSample(server.child.pid)
+    let peakMemory = idleBeforeLoadMemory
+    let sampling = false
+    const peakSampler = setInterval(() => {
+      if (sampling) {
+        return
+      }
+      sampling = true
+      void processTreeSample(server.child.pid)
+        .then((sample) => {
+          if (sample && (!peakMemory || sample.rssBytes > peakMemory.rssBytes)) {
+            peakMemory = sample
+          }
+        })
+        .finally(() => {
+          sampling = false
+        })
+    }, 100)
     const latencies = []
     let errors = 0
     const sequentialStarted = performance.now()
@@ -324,7 +444,23 @@ async function measureSustained(kind, userData) {
       performance.now() - concurrentStarted
     )
     const persistent = await measurePersistentSustained(userData)
-    return { startupMs: server.startupMs, sequential, concurrent, persistent }
+    clearInterval(peakSampler)
+    const postLoadMemory = await processTreeSample(server.child.pid)
+    if (postLoadMemory && (!peakMemory || postLoadMemory.rssBytes > peakMemory.rssBytes)) {
+      peakMemory = postLoadMemory
+    }
+    return {
+      startupMs: server.startupMs,
+      sequential,
+      concurrent,
+      persistent,
+      memory: {
+        ready: memorySummary(readyMemory),
+        idleBeforeLoad: memorySummary(idleBeforeLoadMemory),
+        postLoad: memorySummary(postLoadMemory),
+        peak: memorySummary(peakMemory)
+      }
+    }
   } finally {
     await stopBackend(server, userData)
   }
@@ -425,7 +561,31 @@ result.comparison =
         persistentConcurrentP95RatioNativeOverNode: ratio(
           result.native.sustained.persistent.concurrent.p95Ms,
           result.node.sustained.persistent.concurrent.p95Ms
-        )
+        ),
+        idleBeforeLoadRssRatioNativeOverNode:
+          result.native.sustained.memory.idleBeforeLoad.rssBytes == null ||
+          result.node.sustained.memory.idleBeforeLoad.rssBytes == null
+            ? null
+            : ratio(
+                result.native.sustained.memory.idleBeforeLoad.rssBytes,
+                result.node.sustained.memory.idleBeforeLoad.rssBytes
+              ),
+        postLoadRssRatioNativeOverNode:
+          result.native.sustained.memory.postLoad.rssBytes == null ||
+          result.node.sustained.memory.postLoad.rssBytes == null
+            ? null
+            : ratio(
+                result.native.sustained.memory.postLoad.rssBytes,
+                result.node.sustained.memory.postLoad.rssBytes
+              ),
+        peakRssRatioNativeOverNode:
+          result.native.sustained.memory.peak.rssBytes == null ||
+          result.node.sustained.memory.peak.rssBytes == null
+            ? null
+            : ratio(
+                result.native.sustained.memory.peak.rssBytes,
+                result.node.sustained.memory.peak.rssBytes
+              )
       }
 writeFileSync(output, `${JSON.stringify(result, null, 2)}\n`)
 console.log(JSON.stringify({ output, comparison: result.comparison }, null, 2))
