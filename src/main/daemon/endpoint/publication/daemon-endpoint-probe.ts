@@ -1,5 +1,5 @@
 import { createConnection } from 'node:net'
-import { lstatSync } from 'node:fs'
+import { lstat } from 'node:fs/promises'
 
 const ENDPOINT_PROBE_TIMEOUT_MS = 500
 
@@ -15,25 +15,24 @@ function isMissingFileError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT'
 }
 
-export function probeSocketConnect(socketPath: string): Promise<SocketProbeOutcome> {
-  return new Promise((resolve) => {
-    let occupiedUnixEntry = false
-    if (process.platform !== 'win32') {
-      try {
-        // lstat sees dangling symlinks that still occupy the endpoint name.
-        lstatSync(socketPath)
-        occupiedUnixEntry = true
-      } catch (error) {
-        resolve(isMissingFileError(error) ? 'missing' : 'unknown')
-        return
-      }
+export async function probeSocketConnect(socketPath: string): Promise<SocketProbeOutcome> {
+  let occupiedUnixEntry = false
+  if (process.platform !== 'win32') {
+    try {
+      // lstat sees dangling symlinks that still occupy the endpoint name.
+      await lstat(socketPath)
+      occupiedUnixEntry = true
+    } catch (error) {
+      return isMissingFileError(error) ? 'missing' : 'unknown'
     }
-    // scriptc: use the supported Unix-socket entry point; object options and listener removal are not lowered.
+  }
+  return await new Promise((resolve) => {
     const sock = createConnection(socketPath)
     let settled = false
     const cleanup = (): void => {
       clearTimeout(timer)
-      // scriptc: the socket is destroyed after settlement; listener removal is not lowered.
+      sock.removeListener('connect', onConnect)
+      sock.removeListener('error', onError)
     }
     const settle = (result: SocketProbeOutcome): void => {
       if (settled) {

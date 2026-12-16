@@ -24,6 +24,7 @@ import {
   changedRemoteRowKeys,
   collectOwnKeys
 } from './agent-status-projection-key-diff'
+import { stageTerminalTabTopology } from './agent-status-projection-terminal-tabs'
 
 const SEAM_AGENT_PRESENTATION_FIELDS = [
   'runtimePaneTitlesByTabId',
@@ -62,40 +63,12 @@ export function stageProjectionTopology(
   const nextTabs = new Map<string, TerminalTab | null>()
   const nextTabOwners = new Map<string, string | null>()
   if (state.tabsByWorktree !== previous?.tabsByWorktree) {
-    const diff = previous ? readTabMapChanges(state.tabsByWorktree, previous.tabsByWorktree) : null
-    const owners =
-      diff?.kind === 'addressed'
-        ? diff.workspaceIds
-        : collectOwnKeys(previous?.tabsByWorktree, state.tabsByWorktree)
-    for (const owner of owners) {
-      const prevOwnerTabs = previous?.tabsByWorktree[owner]
-      const nextOwnerTabs = state.tabsByWorktree[owner]
-      if (prevOwnerTabs === nextOwnerTabs) {
-        continue
-      }
-      if (prevOwnerTabs) {
-        for (const tab of prevOwnerTabs) {
-          if (diff?.kind === 'addressed' && !diff.tabIds.has(tab.id)) {
-            continue
-          }
-          nextTabs.set(tab.id, null)
-          nextTabOwners.set(tab.id, null)
-          changedTabs.add(tab.id)
-          bindingTabs.add(tab.id)
-        }
-      }
-      if (nextOwnerTabs) {
-        for (const tab of nextOwnerTabs) {
-          if (diff?.kind === 'addressed' && !diff.tabIds.has(tab.id)) {
-            continue
-          }
-          nextTabs.set(tab.id, tab)
-          nextTabOwners.set(tab.id, owner)
-          changedTabs.add(tab.id)
-          bindingTabs.add(tab.id)
-        }
-      }
-    }
+    stageTerminalTabTopology(state.tabsByWorktree, previous?.tabsByWorktree, {
+      nextTabs,
+      nextTabOwners,
+      changedTabs,
+      bindingTabs
+    })
   }
   const represented = new AgentStatusStoreDraftTable(data.represented)
   if (state.unifiedTabsByWorktree !== previous?.unifiedTabsByWorktree) {

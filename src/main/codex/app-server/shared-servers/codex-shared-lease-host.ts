@@ -1,7 +1,9 @@
 import type { DescendantTreeVerdict } from '../../../pty/process-retirement/pty-descendant-exit-verification'
 import type {
   CodexAppServerConnection,
-  CodexAppServerConnectionHandlers
+  CodexAppServerConnectionHandlers,
+  CodexLaunchAccountBinding,
+  CodexThreadSpawnSources
 } from '../codex-app-server-connection-types'
 import type { CodexSharedServerFrame } from './codex-shared-server-frames'
 import type { CodexSharedServerRouter } from './codex-shared-server-router'
@@ -15,6 +17,8 @@ export type CodexLeaseRelease = { writerStopped: boolean; workloadGone: boolean 
 /** What a lease needs from the server it rides on. */
 export type CodexSharedLeaseHost = {
   readonly pid: number | undefined
+  readonly initializeResult?: unknown
+  draining?: boolean
   readonly closed: boolean
   readonly connection: CodexAppServerConnection
   claim: (
@@ -42,6 +46,8 @@ export type CodexSharedLeaseHost = {
   abandon: (threadId: string, lease: CodexSharedServerLease) => Promise<boolean>
   /** Settles once no chat leaving the server is still cleaning up this thread. */
   threadReleased: (threadId: string) => Promise<void>
+  /** Bounds a thread open or turn/start so an unanswered request retires the server. */
+  watchUnanswered: (method: string, threadId: string | null, request: Promise<unknown>) => void
   /** Records a turn/start in flight, so a release that races it still interrupts its turn. */
   trackTurnStart: (threadId: string, request: Promise<unknown>) => void
   noteTurnStarted: (threadId: string, turnId: string) => void
@@ -49,12 +55,15 @@ export type CodexSharedLeaseHost = {
   /** After the server exited: whether its commands were proven gone, once reaped. */
   workloadVerdict: () => DescendantTreeVerdict
   afterReap: () => Promise<void>
+  readonly spec?: { readonly launchAccount?: CodexLaunchAccountBinding }
   /** Present when the daemon runs the server, so it can outlive this app. */
   readonly relay?: CodexSharedLeaseRelay
 }
 
 /** What a lease on a relayed server needs from it beyond its frames. */
 export type CodexSharedLeaseRelay = {
+  /** Daemon relay id of the shared app-server process, preserved across Orca restarts. */
+  readonly relayId?: string
   /** Quit: this chat's part goes on under the daemon; nothing of it is stopped. */
   detachForQuit: (lease: CodexSharedServerLease) => Promise<void>
   /** The chat left stopping nothing: its threads go unclaimed, and the requests it was handed but
@@ -62,6 +71,7 @@ export type CodexSharedLeaseRelay = {
   leftQuietly: (lease: CodexSharedServerLease) => void
   /** The server's thread-state reads, shared by every chat and its own cleanup (a few at once). */
   metadataReads: (live: () => boolean) => Pick<CodexAppServerConnection, 'request'> | undefined
+  spawnSources: CodexThreadSpawnSources
 }
 
 /** What a chat sees of the daemon running its shared server; absent when its run ends with this
@@ -73,6 +83,7 @@ export function codexSharedLeaseRelayView(
     return undefined
   }
   return {
+    ...(lease.host.relay.relayId ? { relayId: lease.host.relay.relayId } : {}),
     reattached: false,
     rebuilt: lease.restored,
     ownServer: false,
@@ -80,7 +91,16 @@ export function codexSharedLeaseRelayView(
     endedWork: () => undefined,
     openWork: () => undefined,
     // A kept run whose reopen couldn't read its state goes on as it was, for a later reopen.
-    ...(lease.restored ? { keep: async () => lease.endQuietly() } : {})
+    ...(lease.restored ? { keep: async () => lease.endQuietly() } : {}),
+    claimHelper: (threadId) => {
+      if (!lease.open || lease.heldByOther(threadId)) {
+        return false
+      }
+      lease.claim(threadId, false, true)
+      return !lease.heldByOther(threadId) && lease.threads.has(threadId)
+    },
+    heldByOther: (threadId) => lease.heldByOther(threadId),
+    spawnSources: lease.host.relay.spawnSources
   }
 }
 

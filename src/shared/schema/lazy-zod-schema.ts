@@ -1,18 +1,32 @@
-/* oxlint-disable typescript/no-explicit-any -- scriptc native Proxy handlers must be dynamically typed. */
 import type { ZodType } from 'zod'
-import { globalRegistry } from 'zod/v4/core'
+
+type ZodGlobalRegistryLike = {
+  get(schema: object): Record<string, unknown> | undefined
+  add(schema: object, meta: Record<string, unknown>): unknown
+}
+
+function isZodGlobalRegistryLike(value: unknown): value is ZodGlobalRegistryLike {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof Reflect.get(value, 'get') === 'function' &&
+    typeof Reflect.get(value, 'add') === 'function'
+  )
+}
+
+function getZodGlobalRegistry(): ZodGlobalRegistryLike | undefined {
+  // Zod v4 publishes its singleton registry on globalThis when any schema constructs; reading it here avoids an eager runtime import of 'zod'.
+  const candidate: unknown = Reflect.get(globalThis, '__zod_globalRegistry')
+  return isZodGlobalRegistryLike(candidate) ? candidate : undefined
+}
 
 const lazyResolvers = new WeakMap<object, () => ZodType>()
-
-// scriptc: emitted JS otherwise proves the proxy target is only `{}` at the registry boundary.
-function eraseType<T>(value: T): T {
-  return value
-}
 
 /**
  * Defers Zod v4 schema construction until first property access so unused RPC/IPC
  * contracts retain ~64 bytes instead of dozens of live schema/closure/Set objects.
  */
+/*@__NO_SIDE_EFFECTS__*/
 export function lazyZodSchema<T extends ZodType>(factory: () => T): T {
   let materialized: T | undefined
   let maskedInternals: object | undefined
@@ -21,10 +35,11 @@ export function lazyZodSchema<T extends ZodType>(factory: () => T): T {
       materialized = factory()
       // globalRegistry keys `.meta()` entries by schema identity; consumers like
       // z.toJSONSchema traverse the proxy, so mirror the entry under it too.
-      const meta = globalRegistry.get(materialized)
+      const registry = getZodGlobalRegistry()
+      const meta = registry?.get(materialized)
       if (meta !== undefined) {
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The proxy forwards every ZodType member of the materialized T instance.
-        globalRegistry.add(eraseType(proxy) as unknown as T, meta)
+        registry?.add(proxy as unknown as T, meta)
       }
     }
     return materialized
@@ -34,29 +49,27 @@ export function lazyZodSchema<T extends ZodType>(factory: () => T): T {
   // processors, which then miss that map and crash. Hiding it makes core processSchema
   // fall back to the identical ctx.processors[def.type] called with the proxy itself.
   const internals = (schema: T): object => {
-    if (maskedInternals !== undefined) {
-      return maskedInternals
-    }
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ZodType['_zod'] internals are always a non-null object.
-    const masked = new Proxy(schema._zod as unknown as object, {
-      get(target: any, prop: string | symbol): any {
-        if (prop === 'processJSONSchema') {
-          return undefined
+    if (maskedInternals === undefined) {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: ZodType['_zod'] internals are always a non-null object.
+      maskedInternals = new Proxy(schema._zod as unknown as object, {
+        get(target, prop) {
+          if (prop === 'processJSONSchema') {
+            return undefined
+          }
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Dynamic Proxy forwarding reads any PropertyKey off the materialized schema's _zod internals.
+          return (target as Record<PropertyKey, unknown>)[prop]
+        },
+        has(target, prop) {
+          return prop === 'processJSONSchema' ? false : Reflect.has(target, prop)
         }
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Dynamic Proxy forwarding reads any PropertyKey off the materialized schema's _zod internals.
-        return (target as Record<PropertyKey, unknown>)[prop]
-      },
-      has(target: any, prop: string | symbol): any {
-        return prop === 'processJSONSchema' ? false : Reflect.has(target, prop)
-      }
-    })
-    maskedInternals = masked
-    return masked
+      })
+    }
+    return maskedInternals
   }
   const proxy = new Proxy(
     {},
     {
-      get(_target: any, prop: string | symbol): any {
+      get(_target, prop) {
         const schema = resolve()
         if (prop === '_zod') {
           return internals(schema)
@@ -65,17 +78,17 @@ export function lazyZodSchema<T extends ZodType>(factory: () => T): T {
         const value: unknown = (schema as Record<PropertyKey, unknown>)[prop]
         return typeof value === 'function' ? value.bind(schema) : value
       },
-      has(_target: any, prop: string | symbol): any {
+      has(_target, prop) {
         return Reflect.has(resolve(), prop)
       },
-      ownKeys(): any {
+      ownKeys() {
         return Reflect.ownKeys(resolve())
       },
-      getOwnPropertyDescriptor(_target: any, prop: string | symbol): any {
+      getOwnPropertyDescriptor(_target, prop) {
         const descriptor = Reflect.getOwnPropertyDescriptor(resolve(), prop)
         return descriptor ? { ...descriptor, configurable: true } : undefined
       },
-      getPrototypeOf(): any {
+      getPrototypeOf() {
         return Reflect.getPrototypeOf(resolve())
       }
     }

@@ -1,7 +1,7 @@
 /** Relocate overlong Unix socket paths; token, PID record and history stay under userData (#17840). */
 import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync } from 'node:fs'
-import { lstat } from 'node:fs/promises'
+import { lstat, mkdir } from 'node:fs/promises'
 import { posix } from 'node:path'
 import { unixSocketPathFits } from '../../../../shared/network/unix-socket-path-limit'
 import { errnoCodeOrUnknown } from '../../../../shared/errors/errno-code'
@@ -41,7 +41,6 @@ export function ensureOwnedPrivateDir(dir: string, uid: number): void {
     }
   }
   const entry = lstatSync(dir)
-  // scriptc: Stats.isDirectory is not lowered; these are the same file-type bits Node tests.
   if ((entry.mode & 0o170000) !== 0o040000 || entry.uid !== uid || (entry.mode & 0o077) !== 0) {
     throw new Error(`${dir} is not a private directory owned by this user`)
   }
@@ -69,28 +68,42 @@ export function daemonSocketDirIsTrusted(socketPath: string): boolean {
   }
 }
 
-/** Read-only trust probe for sweeps; a missing relocated dir has no sockets to inspect. */
-export async function existingDaemonSocketDirIsTrusted(
-  socketPath: string,
-  uid: number | undefined = process.getuid?.()
-): Promise<boolean> {
-  if (uid === undefined || !socketPath.startsWith(`${SHORT_DAEMON_SOCKET_DIR_PREFIX}${uid}/`)) {
-    return true
-  }
-  const runtimeDir = posix.dirname(socketPath)
+async function ensureOwnedPrivateDirAsync(dir: string, uid: number): Promise<void> {
   try {
-    await assertOwnedPrivateDirEntry(posix.dirname(runtimeDir), uid)
-    await assertOwnedPrivateDirEntry(runtimeDir, uid)
-    return true
-  } catch {
-    return false
+    await mkdir(dir, { mode: PRIVATE_DIR_MODE })
+  } catch (error) {
+    if (errnoCodeOrUnknown(error) !== 'EEXIST') {
+      throw error
+    }
+  }
+  const entry = await lstat(dir)
+  if ((entry.mode & 0o170000) !== 0o040000 || entry.uid !== uid || (entry.mode & 0o077) !== 0) {
+    throw new Error(`${dir} is not a private directory owned by this user`)
   }
 }
 
-async function assertOwnedPrivateDirEntry(dir: string, uid: number): Promise<void> {
-  const entry = await lstat(dir)
-  // scriptc: Stats.isDirectory is not lowered; these are the same file-type bits Node tests.
-  if ((entry.mode & 0o170000) !== 0o040000 || entry.uid !== uid || (entry.mode & 0o077) !== 0) {
-    throw new Error(`${dir} is not a private directory owned by this user`)
+/** Async equivalent of `ensureDaemonSocketDir` that preserves underlying filesystem/ownership errors. */
+export async function ensureDaemonSocketDirAsync(
+  socketPath: string,
+  uid: number | undefined = process.getuid?.()
+): Promise<void> {
+  if (uid === undefined || !socketPath.startsWith(`${SHORT_DAEMON_SOCKET_DIR_PREFIX}${uid}/`)) {
+    return
+  }
+  const runtimeDir = posix.dirname(socketPath)
+  await ensureOwnedPrivateDirAsync(posix.dirname(runtimeDir), uid)
+  await ensureOwnedPrivateDirAsync(runtimeDir, uid)
+}
+
+/** Async equivalent of `daemonSocketDirIsTrusted` for runtime socket connects. */
+export async function daemonSocketDirIsTrustedAsync(
+  socketPath: string,
+  uid: number | undefined = process.getuid?.()
+): Promise<boolean> {
+  try {
+    await ensureDaemonSocketDirAsync(socketPath, uid)
+    return true
+  } catch {
+    return false
   }
 }

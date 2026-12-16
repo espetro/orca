@@ -1,5 +1,6 @@
 import { expandWindowsEnvironmentVariables } from '../../../shared/shell/launch/windows-environment-expansion'
 import { getRegExePath } from '../../windows/windows-command-paths'
+import { decodeRegExeOutput } from '../../windows/reg-exe-output-decoding'
 import { runProcess } from '@orca/process-host'
 import { mergeWindowsPathSegments } from './windows-path-segment-merge'
 import {
@@ -7,6 +8,7 @@ import {
   type RegistryPathRead
 } from './windows-path-registry-fallback'
 import { readWindowsPathRegistry } from './windows-path-registry-reader'
+import { windowsDiscovery } from '../../worker-thread-child-process/windows-discovery'
 
 // scriptc: the wide child_process types have no lowering; these are the callback shapes this file uses.
 type ExecFile = (
@@ -65,8 +67,26 @@ function parseRegistryPathValue(output: string, valueName: string): string | nul
   return null
 }
 
-function getPathDelimiter(platform: NodeJS.Platform): string {
-  return platform === 'win32' ? ';' : ':'
+function fresh(options: ReadWindowsPathOptions, now: number): boolean {
+  return (
+    !options.forceRefresh &&
+    !!persistedWindowsPathCache &&
+    now - persistedWindowsPathCache.readAt < PERSISTED_WINDOWS_PATH_CACHE_TTL_MS
+  )
+}
+
+function production({ execFile, execFileSync, env, platform }: ReadWindowsPathOptions): boolean {
+  return !execFile && !execFileSync && !env && !platform
+}
+
+export async function readRegistryHives(
+  env: NodeJS.ProcessEnv,
+  delimiter: string
+): Promise<RegistryPathRead[]> {
+  return (
+    readNativeRegistryPaths(env, delimiter) ??
+    readRegExePathsAsync(runProcessRegQuery, env, delimiter)
+  )
 }
 
 function splitPathSegments(pathValue: string, pathDelimiter: string): string[] {
@@ -147,9 +167,13 @@ async function runProcessRegQuery(executable: string, args: string[]): Promise<s
     const result = await runProcess({
       program: executable,
       args,
-      timeoutMs: PERSISTED_WINDOWS_PATH_QUERY_TIMEOUT_MS
+      timeoutMs: PERSISTED_WINDOWS_PATH_QUERY_TIMEOUT_MS,
+      // Only reached without the native addon; reg.exe prints in the console code page.
+      captureStdoutAsBytes: true
     })
-    return result.code === 0 && !result.timedOut ? result.stdout : null
+    return result.code === 0 && !result.timedOut
+      ? await decodeRegExeOutput(result.stdoutBytes ?? Buffer.alloc(0))
+      : null
   } catch {
     return null
   }
@@ -180,19 +204,15 @@ export function readPersistedWindowsPathSegments(options: ReadWindowsPathOptions
     return []
   }
 
-  const useProductionCache =
-    options.execFile === undefined &&
-    options.execFileSync === undefined &&
-    options.env === undefined &&
-    options.platform === undefined
+  const useProductionCache = production(options)
   const now = Date.now()
-  if (
-    !options.forceRefresh &&
-    useProductionCache &&
-    persistedWindowsPathCache &&
-    now - persistedWindowsPathCache.readAt < PERSISTED_WINDOWS_PATH_CACHE_TTL_MS
-  ) {
-    return [...persistedWindowsPathCache.segments]
+  if (useProductionCache && fresh(options, now)) {
+    return cachedPersistedWindowsPathSegments()
+  }
+
+  if (windowsDiscovery && useProductionCache) {
+    void readPersistedWindowsPathSegmentsAsync(options)
+    return cachedPersistedWindowsPathSegments()
   }
 
   if (!options.forceRefresh && useProductionCache && pendingPersistedWindowsPathRefresh) {
@@ -201,7 +221,7 @@ export function readPersistedWindowsPathSegments(options: ReadWindowsPathOptions
   }
 
   const env = options.env ?? process.env
-  const pathDelimiter = getPathDelimiter(platform)
+  const pathDelimiter = ';'
   const readSequence = useProductionCache ? ++persistedWindowsPathReadSequence : 0
   const reads = options.execFileSync
     ? WINDOWS_PATH_REGISTRY_KEYS.map(([key, valueName]) => {
@@ -238,19 +258,10 @@ export async function readPersistedWindowsPathSegmentsAsync(
     return []
   }
 
-  const useProductionCache =
-    options.execFile === undefined &&
-    options.execFileSync === undefined &&
-    options.env === undefined &&
-    options.platform === undefined
+  const useProductionCache = production(options)
   const now = Date.now()
-  if (
-    !options.forceRefresh &&
-    useProductionCache &&
-    persistedWindowsPathCache &&
-    now - persistedWindowsPathCache.readAt < PERSISTED_WINDOWS_PATH_CACHE_TTL_MS
-  ) {
-    return [...persistedWindowsPathCache.segments]
+  if (useProductionCache && fresh(options, now)) {
+    return cachedPersistedWindowsPathSegments()
   }
   if (
     useProductionCache &&
@@ -261,17 +272,18 @@ export async function readPersistedWindowsPathSegmentsAsync(
   }
 
   const env = options.env ?? process.env
-  const pathDelimiter = getPathDelimiter(platform)
+  const pathDelimiter = ';'
   const cacheGeneration = persistedWindowsPathCacheGeneration
   const readSequence = useProductionCache ? ++persistedWindowsPathReadSequence : 0
   const refresh = (
     options.execFile
       ? readRegExePathsAsync(execFileRegQuery(options.execFile), env, pathDelimiter)
-      : // Server slots lack the native addon and need the reg.exe fallback.
-        Promise.resolve(
-          readNativeRegistryPaths(env, pathDelimiter) ??
-            readRegExePathsAsync(runProcessRegQuery, env, pathDelimiter)
-        )
+      : windowsDiscovery && useProductionCache
+        ? windowsDiscovery.query({ kind: 'registry' }).then(
+            (result) => (result.kind === 'registry' ? result.reads : FAILED_REGISTRY_READS),
+            () => FAILED_REGISTRY_READS
+          )
+        : readRegistryHives(env, pathDelimiter)
   ).then((reads) => {
     const segments = reads.flatMap((read) => read.segments)
     if (!useProductionCache) {
@@ -307,6 +319,11 @@ export function invalidatePersistedWindowsPathCache(): void {
 /** The last committed registry PATH; reading it never starts or waits for a refresh. */
 export function cachedPersistedWindowsPathSegments(): string[] {
   return persistedWindowsPathCache ? [...persistedWindowsPathCache.segments] : []
+}
+
+/** Whether a persisted Windows registry PATH snapshot is currently cached in memory. */
+export function hasCachedPersistedWindowsPath(): boolean {
+  return persistedWindowsPathCache !== undefined
 }
 
 export function mergePersistedWindowsPath(
