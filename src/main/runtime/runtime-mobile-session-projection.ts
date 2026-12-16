@@ -11,8 +11,8 @@ import type {
   RuntimeMobileSessionTabsSnapshot
 } from '../../shared/runtime-types'
 import { isTerminalLeafId, makePaneKey } from '../../shared/stable-pane-id'
-import { indexAgentStatusRowsByPaneKey } from '../agent-hooks/agent-status-pane-index'
 import {
+  createRuntimeHookRowsForPane,
   renewRuntimeMobileAgentStatusFromPtyTitle,
   selectRuntimeHookAgentRowForPane
 } from './runtime-mobile-agent-status-projection'
@@ -33,23 +33,7 @@ export function projectRuntimeMobileSessionTabs(
   const liveBrowserTabsByPageId = host.getLiveBrowserTabs(snapshot.worktree)
   // Production reads hook rows by pane; the snapshot fallback remains for tests
   // and embedders that have not adopted the narrow getter.
-  let hookRowsByPaneKey: Map<string, AgentStatusIpcPayload[]> | null = null
-  const hookRowsForPane = new Map<string, AgentStatusIpcPayload[]>()
-  const getHookRowsForPane = (paneKey: string): AgentStatusIpcPayload[] => {
-    const cached = hookRowsForPane.get(paneKey)
-    if (cached) {
-      return cached
-    }
-    const direct = host.getProviderSessionRows(paneKey)
-    if (direct) {
-      hookRowsForPane.set(paneKey, direct)
-      return direct
-    }
-    hookRowsByPaneKey ??= indexAgentStatusRowsByPaneKey(host.getProviderSessionSnapshot())
-    const rows = hookRowsByPaneKey.get(paneKey) ?? []
-    hookRowsForPane.set(paneKey, rows)
-    return rows
-  }
+  const getHookRowsForPane = createRuntimeHookRowsForPane(host)
   let statusRowsByPaneKey: Map<string, AgentStatusIpcPayload[]> | null = null
   let statusRowsByTerminalHandle: Map<string, AgentStatusIpcPayload[]> | null = null
   const getStatusRows = (

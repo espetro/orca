@@ -192,7 +192,7 @@ function flattenSummary(metrics, pathParts, value) {
   if (Number.isFinite(value)) {
     const key = pathParts.join('.')
     metrics.push({
-      direction: 'lower-is-better',
+      direction: directionForSummaryKey(pathParts),
       key,
       unit: unitForSummaryKey(pathParts),
       value
@@ -207,12 +207,28 @@ function flattenSummary(metrics, pathParts, value) {
   }
 }
 
+function directionForSummaryKey(pathParts) {
+  const key = pathParts.at(-1)?.toLowerCase() ?? ''
+  return key.includes('throughput') ||
+    key.includes('coverage') ||
+    key.endsWith('opspersecond') ||
+    key.endsWith('requestspersecond')
+    ? 'higher-is-better'
+    : 'lower-is-better'
+}
+
 function unitForSummaryKey(pathParts) {
-  if (pathParts.some((part) => part.endsWith('CpuPercent'))) {
+  if (pathParts.some((part) => part.endsWith('CpuPercent') || part.endsWith('Percent'))) {
     return '%'
   }
   if (pathParts.some((part) => part.endsWith('Bytes'))) {
     return 'bytes'
+  }
+  if (pathParts.some((part) => part.endsWith('Ms'))) {
+    return 'ms'
+  }
+  if (pathParts.some((part) => part.endsWith('OpsPerSecond'))) {
+    return 'ops/s'
   }
   return ''
 }

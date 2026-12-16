@@ -56,16 +56,6 @@ function makeRuntimeEnvironment(id: string): PublicKnownRuntimeEnvironment {
   }
 }
 
-function deferred<T>() {
-  let resolve: (value: T) => void = () => {}
-  let reject: (reason?: unknown) => void = () => {}
-  const promise = new Promise<T>((promiseResolve, promiseReject) => {
-    resolve = promiseResolve
-    reject = promiseReject
-  })
-  return { promise, resolve, reject }
-}
-
 beforeEach(() => {
   delete (globalThis as { __ORCA_WEB_CLIENT__?: boolean }).__ORCA_WEB_CLIENT__
   clearRuntimeCompatibilityCacheForTests()
@@ -732,7 +722,7 @@ describe('fetchSettings runtime catalog probe', () => {
 
   it('coalesces concurrent settings refreshes into one all-host sweep', async () => {
     const environments = [makeRuntimeEnvironment('env-a'), makeRuntimeEnvironment('env-b')]
-    const catalog = deferred<{ environments: PublicKnownRuntimeEnvironment[] }>()
+    const catalog = Promise.withResolvers<{ environments: PublicKnownRuntimeEnvironment[] }>()
     runtimeEnvironmentList.mockReturnValueOnce(catalog.promise)
     const store = createTestStore()
 
@@ -804,7 +794,7 @@ describe('fetchSettings runtime catalog probe', () => {
   })
 
   it('retries a failed catalog read on the next settings refresh', async () => {
-    const firstCatalog = deferred<{ environments: PublicKnownRuntimeEnvironment[] }>()
+    const firstCatalog = Promise.withResolvers<{ environments: PublicKnownRuntimeEnvironment[] }>()
     runtimeEnvironmentList
       .mockReturnValueOnce(firstCatalog.promise)
       .mockResolvedValueOnce({ environments: [makeRuntimeEnvironment('env-a')] })

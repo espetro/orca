@@ -21,6 +21,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
+import { parsePosixProcessTable, sumProcessTreeRss } from './scriptc-native-process-sampling.mjs'
 
 const projectDir = resolve(import.meta.dirname, '../..')
 const serveEntry = join(projectDir, 'out', 'main', 'index.js')
@@ -138,38 +139,7 @@ function serverTreeRss(rootPid) {
   if (result.status !== 0) {
     throw new Error(`ps failed: ${result.stderr}`)
   }
-  const procs = new Map()
-  for (const line of result.stdout.split('\n')) {
-    const parts = line.trim().split(/\s+/)
-    if (parts.length < 3) {
-      continue
-    }
-    procs.set(Number(parts[0]), { ppid: Number(parts[1]), rss: Number(parts[2]) * 1024 })
-  }
-  const root = procs.get(rootPid)
-  if (!root) {
-    return null
-  }
-  let total = root.rss
-  for (const [pid, proc] of procs) {
-    // Walk ancestors: a proc belongs to the tree if any ancestor is the root.
-    let cursor = proc.ppid
-    let depth = 0
-    while (cursor && depth < 32) {
-      if (cursor === rootPid) {
-        total += proc.rss
-        break
-      }
-      const parent = procs.get(cursor)
-      if (!parent) {
-        break
-      }
-      cursor = parent.ppid
-      depth += 1
-    }
-    void pid
-  }
-  return total
+  return sumProcessTreeRss(parsePosixProcessTable(result.stdout), rootPid)?.rssBytes ?? null
 }
 
 function percentile(samples, fraction) {

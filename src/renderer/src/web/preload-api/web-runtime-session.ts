@@ -15,7 +15,7 @@ import {
   updateStoredEnvironmentRuntimeId
 } from '../web-runtime-environment'
 import type { StoredWebRuntimeEnvironment } from '../web-runtime-environment'
-import { translate } from '@/i18n/i18n'
+import { manuallyDisconnectedResponse } from './web-runtime-manual-disconnect'
 
 export const webRuntimeState: {
   activeEnvironment: StoredWebRuntimeEnvironment | null
@@ -241,22 +241,7 @@ function persistRegistry(activeEnvironmentId: string | null): void {
   })
 }
 
-export function manuallyDisconnectedResponse(
-  environment: StoredWebRuntimeEnvironment
-): RuntimeRpcResponse<never> {
-  return {
-    id: 'runtime.manualDisconnect',
-    ok: false,
-    error: {
-      code: 'runtime_manually_disconnected',
-      message: translate(
-        'auto.web.webPreloadApi.runtimeEnvironmentManuallyDisconnected',
-        'Runtime environment is manually disconnected.'
-      )
-    },
-    _meta: { runtimeId: environment.runtimeId }
-  }
-}
+export { manuallyDisconnectedResponse }
 
 export function resolveEnvironment(selector: string): StoredWebRuntimeEnvironment {
   const active = requireActiveEnvironment()
