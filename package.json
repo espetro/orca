@@ -251,7 +251,8 @@
     "tweetnacl": "^1.0.3",
     "ws": "^8.22.0",
     "yaml": "^2.9.1",
-    "zod": "~4.6.7"
+    "zod": "~4.6.7",
+    "ptylib": "^0.1.0"
   },
   "devDependencies": {
     "@actions/expressions": "0.3.61",
