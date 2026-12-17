@@ -3,7 +3,7 @@
 import { readlinkSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import type * as pty from 'node-pty'
-import type { PtyProcess, SidecarPtyBackend } from 'ptylib/sidecar'
+import type { PtyProcess, SidecarPtyBackend } from '@espetro/pty-ts/sidecar'
 
 export type PtylibSpawnOptions = {
   file: string
