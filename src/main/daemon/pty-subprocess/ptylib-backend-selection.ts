@@ -1,4 +1,4 @@
-import type { SidecarPtyBackend as SidecarBackendType } from '@espetro/pty-ts/sidecar'
+import type { SidecarPtyBackend as SidecarBackendType } from 'pty-ts/sidecar'
 
 // Opt-in while the backend proves out: posix only, node-pty stays the default
 // everywhere and the only backend on Windows.
@@ -11,7 +11,7 @@ let backendPromise: Promise<SidecarBackendType> | null = null
 /** One sidecar process hosts every terminal session in the daemon. */
 export function sharedPtylibBackend(): Promise<SidecarBackendType> {
   if (!backendPromise) {
-    backendPromise = import('@espetro/pty-ts/sidecar').then(
+    backendPromise = import('pty-ts/sidecar').then(
       ({ SidecarPtyBackend }) =>
         new SidecarPtyBackend(
           process.env.ORCA_PTYLIB_SIDECAR ? { binaryPath: process.env.ORCA_PTYLIB_SIDECAR } : {}
