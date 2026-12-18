@@ -14,6 +14,8 @@ import { assignHostProcessToKillOnCloseJob } from '../../windows/windows-pty-job
 import { wrapPtySpawnInTerminalScope } from '../process-scopes/terminal-scopes-runtime'
 import { spawnConptyWithInputReader, type ConptyStartupEvents } from './conpty-startup-input-reader'
 import { spawnWithSystemConptyFallback } from '../../windows/bundled-conpty-fallback'
+import { PtylibSidecarIPty } from './ptylib-sidecar-ipc-adapter'
+import { ptylibBackendEnabled, sharedPtylibBackend } from './ptylib-backend-selection'
 
 async function loadNodePty(): Promise<typeof pty> {
   return import('node-pty')
@@ -99,8 +101,25 @@ export async function spawnNativeDaemonPty(args: {
       return spawned
     }
     try {
-      // Retries on the system ConPTY when the bundled one cannot start (#47506).
-      proc = spawnWithSystemConptyFallback(spawnPty, shellPath)
+      if (ptylibBackendEnabled()) {
+        const backend = await sharedPtylibBackend()
+        const adapted = await PtylibSidecarIPty.spawn(backend, {
+          file: wrapped.file,
+          args: wrapped.args,
+          cwd,
+          env: wrapped.env,
+          cols: args.cols,
+          rows: args.rows
+        })
+        if (process.platform === 'linux') {
+          dropInheritedNiceBoost(adapted.pid)
+        }
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the adapter implements the full IPty surface the daemon consumes (write/resize/kill/pause/resume/onData/onExit/pid/ptsName); verified by ptylib-sidecar-ipc-adapter round-trip.
+        proc = adapted as unknown as pty.IPty
+      } else {
+        // Retries on the system ConPTY when the bundled one cannot start (#47506).
+        proc = spawnWithSystemConptyFallback(spawnPty, shellPath)
+      }
     } catch (error) {
       attempt.resolve({ kind: 'failed', completion: Promise.resolve() })
       throw error

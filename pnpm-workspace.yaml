@@ -9,6 +9,7 @@ packages:
 
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
+  - 'pty-ts@0.1.2'
   - '@xterm/xterm@6.1.0-beta.340'
   - '@xterm/headless@6.1.0-beta.338'
   - '@xterm/addon-fit@0.12.0-beta.336'
